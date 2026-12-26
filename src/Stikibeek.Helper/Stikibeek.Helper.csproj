@@ -9,9 +9,10 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
+    <!-- Native, for security as well as size. The .NET runtime loads any DLL named in the user's environment
+         settings, so any program could have used an elevated copy to gain administrator rights. -->
+    <PublishAot>true</PublishAot>
     <PublishSelfContained>true</PublishSelfContained>
-    <PublishSingleFile>true</PublishSingleFile>
-    <PublishTrimmed>true</PublishTrimmed>
     <InvariantGlobalization>true</InvariantGlobalization>
     <DebugType>embedded</DebugType>
   </PropertyGroup>

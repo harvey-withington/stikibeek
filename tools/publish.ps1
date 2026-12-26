@@ -1,12 +1,16 @@
 # Builds the app and its helper into publish\Stikibeek, ready to run without .NET installed, and then the installer.
 # The installer needs Inno Setup 6: winget install JRSoftware.InnoSetup
+# The helper is compiled to native code, which needs the Visual Studio C++ build tools.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $out = Join-Path $root 'publish\Stikibeek'
 $helperOut = Join-Path $root 'publish\helper'
 
+# The native compiler looks for this on the path.
+$env:PATH = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer;$env:PATH"
+
 # Start clean, so files from an older build don't end up in the installer.
-if (Test-Path $out) { Remove-Item $out -Recurse -Force }
+$out, $helperOut | Where-Object { Test-Path $_ } | Remove-Item -Recurse -Force
 
 $jobs = @(
     @{ Project = 'src\Stikibeek'; Out = $out }

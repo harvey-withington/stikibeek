@@ -142,3 +142,9 @@ Not yet checked: parking while Remote Desktop connects, disconnects or changes t
 - The full-screen view was tested in Edge with simulated touches: tap, pinch, drag, double tap, back button and close button.
 - `--exit` stops a running copy in under a second and lets it put windows back first.
 - The helper's rules were tested with normal rights: unapproved apps and other programs are refused. **Not tested yet:** the installer, the elevated helper on Power Manager II, and uninstalling. They need an administrator prompt.
+
+## 12. A .NET helper can be hijacked, a native one can't
+
+The .NET runtime loads DLLs named in environment settings, such as `CORECLR_PROFILER_PATH` and `DOTNET_GCPath`. Any program can set those for the user, and scheduled tasks inherit them. Tested on 27 December 2026: a DLL named that way ran inside our helper, so an elevated copy would have given it administrator rights without a prompt. File permissions don't help.
+
+The helper is now compiled to native code, and the same two attacks fail. **Never run a normal .NET program elevated with the user's environment.**
