@@ -10,7 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- The rest of the helper's shared code comes with the main app. -->
-    <Compile Include="..\..\src\Stikibeek.Helper\PipeServer.cs;..\..\src\Stikibeek.Helper\Printer.cs" LinkBase="Helper" />
+    <Compile Include="..\..\src\Stikibeek.Helper\PipeServer.cs;..\..\src\Stikibeek.Helper\Printer.cs;..\..\src\Stikibeek.Helper\Updater.cs;..\..\src\Stikibeek.Helper\UpdateActions.cs;..\..\src\Stikibeek.Helper\AppFolder.cs" LinkBase="Helper" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <!-- Reads QR codes back, to prove they scan. Not shipped. -->

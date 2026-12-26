@@ -8,7 +8,9 @@ namespace Stikibeek;
 /// The phone page and its data. Listens on loopback only; tailscale serve makes it reachable from the phone.
 /// It has only GET endpoints, and none of them change anything.
 /// </summary>
-sealed class WebServer(SettingsStore settings, AppRegistry registry, FrameStore frames, IPcState pc, TimeProvider clock)
+/// <param name="news">What the page says about versions.</param>
+sealed class WebServer(SettingsStore settings, AppRegistry registry, FrameStore frames, IPcState pc, TimeProvider clock,
+    Func<UpdateNews> news)
 {
     static readonly TimeSpan SuspiciouslyStill = TimeSpan.FromSeconds(60);
     static readonly Dictionary<string, string> PageFiles = new()
@@ -17,6 +19,9 @@ sealed class WebServer(SettingsStore settings, AppRegistry registry, FrameStore 
     };
 
     WebApplication? app;
+
+    /// <summary>When a phone last asked for a picture. The app checks its own address too, but never asks for one.</summary>
+    public DateTimeOffset LastViewed { get; private set; } = DateTimeOffset.MinValue;
 
     /// <summary>The port in use, which differs from the setting only in tests.</summary>
     public int Port { get; private set; }
@@ -118,11 +123,13 @@ sealed class WebServer(SettingsStore settings, AppRegistry registry, FrameStore 
 
     IResult State()
     {
-        if (settings.Current.Paused) return Results.Json(new { paused = true });
+        var version = news().Current.ToString();
+        var newer = news().Newer?.Version.ToString();
+        if (settings.Current.Paused) return Results.Json(new { paused = true, version, newer });
         var open = registry.SharedWithApps();
         return Results.Json(new
         {
-            paused = false,
+            paused = false, version, newer,
             windows = open.Select(w => new
             {
                 id = w.Window.Handle.ToInt64().ToString(CultureInfo.InvariantCulture),
@@ -145,6 +152,7 @@ sealed class WebServer(SettingsStore settings, AppRegistry registry, FrameStore 
     {
         // Checked on every request: only registered apps, and nothing while paused.
         if (settings.Current.Paused || registry.FindShared(id) is not { } window) return Results.NotFound();
+        LastViewed = clock.GetUtcNow();
         var frame = await frames.GetAsync(window, context.RequestAborted);
 
         // Ages rather than times, because the phone's clock may differ.

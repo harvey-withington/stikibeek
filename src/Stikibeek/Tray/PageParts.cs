@@ -27,6 +27,14 @@ static class PageParts
         return button;
     }
 
+    public static ComboBox List()
+    {
+        var list = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = Theme.ChoiceWidth, Anchor = AnchorStyles.Left };
+        // Scrolling the page must not change a setting that happens to be under the pointer.
+        list.MouseWheel += (_, e) => ((HandledMouseEventArgs)e).Handled = !list.DroppedDown;
+        return list;
+    }
+
     /// <summary>Stacks controls from top to bottom, as wide as the parent.</summary>
     public static TableLayoutPanel Column(params Control[] controls)
     {

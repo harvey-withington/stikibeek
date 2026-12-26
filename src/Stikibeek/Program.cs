@@ -1,24 +1,23 @@
+using Stikibeek.Helper;
+
 namespace Stikibeek;
 
 static class Program
 {
-    const string InstanceName = @"Local\Stikibeek.Instance", ShowName = @"Local\Stikibeek.ShowSettings", ExitName = @"Local\Stikibeek.Exit";
-    static readonly TimeSpan ExitLimit = TimeSpan.FromSeconds(20);
-
     static string SettingsFolder => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Stikibeek");
 
     /// <summary>
-    /// The installer uses --exit before replacing files, and --uninstall before removing them.
+    /// --exit stops a running copy, and --uninstall also undoes what the app changed outside its folder.
     /// Both return 0 when no copy is running any more.
     /// </summary>
     [STAThread]
     static int Main(string[] arguments)
     {
-        if (arguments.Contains("--exit")) return AskToExit() ? 0 : 1;
+        if (arguments.Contains("--exit")) return AppSignals.AskToExit(AppSignals.User) ? 0 : 1;
         if (arguments.Contains("--uninstall"))
         {
-            if (!AskToExit()) return 1;
+            if (!AppSignals.AskToExit(AppSignals.User)) return 1;
             Uninstaller.CleanUp(SettingsFolder);
             return 0;
         }
@@ -29,9 +28,10 @@ static class Program
 
     static void Run(bool background)
     {
-        using var show = new EventWaitHandle(false, EventResetMode.AutoReset, ShowName);
-        using var exit = new EventWaitHandle(false, EventResetMode.AutoReset, ExitName);
-        using var instance = new Mutex(true, InstanceName, out var first);
+        var user = AppSignals.User;
+        using var show = new EventWaitHandle(false, EventResetMode.AutoReset, AppSignals.ShowSettings(user));
+        using var exit = new EventWaitHandle(false, EventResetMode.AutoReset, AppSignals.Exit(user));
+        using var instance = new Mutex(true, AppSignals.Instance(user), out var first);
         if (!first)
         {
             // Already running: ask that copy to open Settings.
@@ -46,6 +46,8 @@ static class Program
 
         using var services = new Services(SettingsFolder);
         services.Start();
+        // Tells the updater that this version works.
+        using var ready = new EventWaitHandle(services.ServerProblem is null, EventResetMode.ManualReset, AppSignals.Ready(user));
 
         var needsAttention = services.Settings.Current.Apps.Count == 0 || services.ServerProblem is not null;
         using var tray = new TrayContext(services, openSettings: needsAttention && !background);
@@ -58,21 +60,4 @@ static class Program
 
     static RegisteredWaitHandle OnSignal(WaitHandle signal, Action action) =>
         ThreadPool.RegisterWaitForSingleObject(signal, (_, _) => action(), null, Timeout.Infinite, executeOnlyOnce: false);
-
-    /// <summary>Lets a running copy put windows back and stop. Returns false if it is still running after a while.</summary>
-    static bool AskToExit()
-    {
-        if (!Mutex.TryOpenExisting(InstanceName, out var instance)) return true;
-        using (instance)
-        {
-            if (EventWaitHandle.TryOpenExisting(ExitName, out var exit)) using (exit) exit.Set();
-            try
-            {
-                if (!instance.WaitOne(ExitLimit)) return false;
-            }
-            catch (AbandonedMutexException) { } // It stopped without letting go, which is just as good.
-            instance.ReleaseMutex();
-            return true;
-        }
-    }
 }

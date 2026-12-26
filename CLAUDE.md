@@ -9,9 +9,10 @@ A Windows tray app that shows chosen app windows on a phone over Tailscale. Read
 
 ## Working rules
 
-- Build and run the tests before saying something works. Say plainly what still needs checking by hand, such as lock-screen or phone behavior.
+- Build and run the tests (`tools/test.ps1`) before saying something works. Say plainly what still needs checking by hand, such as lock-screen or phone behavior.
 - Record capture and Tailscale findings in `docs/FINDINGS.md`, and keep the plan up to date.
 - Prefer built-in platform features over new packages.
+- Pushing a `vX.Y.Z` tag publishes a release that installed copies will offer or install. Only do it when the user asks.
 
 ## Must always hold
 
@@ -27,7 +28,7 @@ A Windows tray app that shows chosen app windows on a phone over Tailscale. Read
 
 ## Watch out for
 
-- The display name is `AppName` in `Text/Strings.resx`, plus the helper's task name and the installer. The app was called Window Glance until December 2026, and the prototype still is.
+- The display name is `AppName` in `Text/Strings.resx`, plus the task names in the helper's `Tasks.cs` and the installer. The app was called Window Glance until December 2026, and the prototype still is.
 - The prototype uses port 8787, which is also the default for the new app.
 - Windows can have empty titles, and handles change whenever an app restarts.
 - `PrintWindow` can hang on an unresponsive app.

@@ -10,7 +10,6 @@ namespace Stikibeek.Helper;
 static class Protocol
 {
     public const string AppProgram = "Stikibeek.exe", HelperProgram = "Stikibeek.Helper.exe";
-    public const string TaskName = "STIKIBEEK Helper";
     public const int MaxSide = 16384;
 
     public static string ElevatedPipe(string userSid) => $"Stikibeek.Helper.{userSid}";

@@ -24,6 +24,11 @@ sealed class FakeCapturer : ICapturer
         new(CaptureStatus.Ok, new RawImage(10, 10, [.. Enumerable.Repeat(shade, 400)]));
 }
 
+static class NoUpdates
+{
+    public static readonly UpdateNews News = new(new Version(1, 0, 0), null, Stikibeek.Helper.UpdateStatus.None);
+}
+
 sealed class FakePc : IPcState
 {
     public bool Disconnected { get; set; }

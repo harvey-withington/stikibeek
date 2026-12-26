@@ -8,8 +8,8 @@ sealed class AppChoices : TableLayoutPanel
 {
     static readonly int[] Intervals = [2, 5, 10, 30, 60];
 
-    readonly ComboBox whenMinimized = MakeList();
-    readonly ComboBox interval = MakeList();
+    readonly ComboBox whenMinimized = PageParts.List();
+    readonly ComboBox interval = PageParts.List();
     readonly TextBox phoneName = new() { Width = Theme.ChoiceWidth, Anchor = AnchorStyles.Left };
     readonly TableLayoutPanel grid = new() { AutoSize = true, ColumnCount = 2, Margin = Padding.Empty };
     readonly Label note = PageParts.Words();
@@ -52,17 +52,6 @@ sealed class AppChoices : TableLayoutPanel
             var name = phoneName.Text.Trim();
             Raise(a => a with { PhoneName = name.Length > 0 ? name : null });
         };
-    }
-
-    static ComboBox MakeList()
-    {
-        var list = new ComboBox
-        {
-            DropDownStyle = ComboBoxStyle.DropDownList, Width = Theme.ChoiceWidth, Anchor = AnchorStyles.Left
-        };
-        // Scrolling the page must not change a setting that happens to be under the pointer.
-        list.MouseWheel += (_, e) => ((HandledMouseEventArgs)e).Handled = !list.DroppedDown;
-        return list;
     }
 
     void Add(string text, Control control)

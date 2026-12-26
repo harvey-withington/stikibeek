@@ -7,19 +7,23 @@ To install and use it, see the [user guide](docs/USER_GUIDE.md).
 ## Status
 
 - **`prototype/`**: working proof of concept with a browser-based app picker and manual Tailscale setup.
-- **`spikes/`**: throwaway Phase 0 tests. Results are in [findings](docs/FINDINGS.md), and the proposed tech stack is in [decisions](docs/DECISIONS.md).
-- **`src/Stikibeek/`**: the tray app. All four phases of the [project plan](docs/PROJECT_PLAN.md) are built. The plan lists what still needs trying on a real PC.
-- **`src/Stikibeek.Helper/`**: a small program that takes pictures and moves windows. An elevated copy handles administrator apps the user has approved.
+- **`spikes/`**: throwaway Phase 0 tests. Results are in [findings](docs/FINDINGS.md), and the reasons for the tech stack are in [decisions](docs/DECISIONS.md).
+- **`src/Stikibeek/`**: the tray app. All five phases of the [project plan](docs/PROJECT_PLAN.md) are built. The plan lists what still needs trying on a real PC.
+- **`src/Stikibeek.Helper/`**: a small program that takes pictures and moves windows. An elevated copy handles administrator apps the user has approved. It also installs updates.
 - **`installer/`**: the [Inno Setup](https://jrsoftware.org/isinfo.php) script.
 
 ## Build and test the app
 
-Building needs the .NET 10 SDK, and Inno Setup 6 for the installer. The installed app needs neither.
+Building needs the .NET 10 SDK. Publishing also needs PowerShell 7, Inno Setup 6 and Visual Studio's C++ build tools. The installed app needs neither.
 
 ```powershell
-dotnet test tests/Stikibeek.Tests
+pwsh tools/test.ps1       # Opens some small test windows
 pwsh tools/publish.ps1    # Creates publish\Stikibeek-Setup.exe
 ```
+
+## Release a version
+
+Push a tag such as `v1.0.0`. GitHub then runs the tests, builds the installer and publishes it with its checksum. Installed copies offer it within about six hours.
 
 ## Run the prototype
 

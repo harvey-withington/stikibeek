@@ -37,9 +37,12 @@ Source: "{#Source}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 [Icons]
 Name: "{autoprograms}\{#Name}"; Filename: "{app}\{#Program}"
 
+[UninstallDelete]
+Type: filesandordirs; Name: "{app}\update"
+
 [Run]
 ; Starts with normal rights, as the user who ran the installer.
-Filename: "{app}\{#Program}"; Description: "{cm:StartNow}"; Flags: postinstall nowait runasoriginaluser
+Filename: "{app}\{#Program}"; Description: "{cm:StartNow}"; Flags: postinstall nowait runasoriginaluser; Check: not Updating
 
 [CustomMessages]
 StartNow=Start {#Name} now
@@ -48,6 +51,12 @@ NoHelper={#Name} is installed, but the helper for administrator apps could not b
 ForgetSettings=Also delete your {#Name} settings, such as which apps you share?
 
 [Code]
+{ The updater starts the app itself, and checks that it works. }
+function Updating(): Boolean;
+begin
+  Result := Pos('/UPDATE', Uppercase(GetCmdTail)) > 0;
+end;
+
 function RunQuietly(FileName, Arguments: String): Integer;
 begin
   if not Exec(ExpandConstant('{app}\') + FileName, Arguments, '', SW_HIDE, ewWaitUntilTerminated, Result) then
@@ -57,7 +66,7 @@ end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
-  if FileExists(ExpandConstant('{app}\{#Program}')) and (RunQuietly('{#Program}', '--exit') <> 0) then
+  if FileExists(ExpandConstant('{app}\{#Helper}')) and (RunQuietly('{#Helper}', '--stop-app') <> 0) then
     Result := CustomMessage('StillRunning');
 end;
 
@@ -66,7 +75,7 @@ begin
   if CurStep = ssPostInstall then
   begin
     { A copy may be running from another folder. The installed one takes over from it. }
-    RunQuietly('{#Program}', '--exit');
+    RunQuietly('{#Helper}', '--stop-app');
     if RunQuietly('{#Helper}', '--register') <> 0 then
       SuppressibleMsgBox(CustomMessage('NoHelper'), mbError, MB_OK, IDOK);
   end;
@@ -76,13 +85,12 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
   begin
-    { Stops the app, which puts moved windows back, and removes the startup and Tailscale entries it made. }
-    if RunQuietly('{#Program}', '--uninstall') <> 0 then
+    { Stops the app, which puts moved windows back, and removes the tasks, startup and Tailscale entries it made. }
+    if RunQuietly('{#Helper}', '--unregister') <> 0 then
     begin
       SuppressibleMsgBox(CustomMessage('StillRunning'), mbError, MB_OK, IDOK);
       Abort;
     end;
-    RunQuietly('{#Helper}', '--unregister');
   end;
   if (CurUninstallStep = usPostUninstall) and
      (SuppressibleMsgBox(CustomMessage('ForgetSettings'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES) then

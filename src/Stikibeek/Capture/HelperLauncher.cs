@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Security.Principal;
 using Stikibeek.Helper;
 
 namespace Stikibeek;
@@ -32,12 +31,7 @@ static class HelperLauncher
 
     public static string? StartElevated()
     {
-        if (!Installed) return null;
-        var schtasks = Path.Combine(Environment.SystemDirectory, "schtasks.exe");
-        using var process = Process.Start(new ProcessStartInfo(schtasks, ["/run", "/tn", Protocol.TaskName])
-            { UseShellExecute = false, CreateNoWindow = true })!;
-        process.WaitForExit();
-        return process.ExitCode == 0 ? Protocol.ElevatedPipe(WindowsIdentity.GetCurrent().User!.Value) : null;
+        return Installed && Tasks.Run(Tasks.Helper) ? Protocol.ElevatedPipe(AppSignals.User) : null;
     }
 
     /// <summary>Shows one Windows administrator prompt, to approve one app. Blocks until the user answers.</summary>

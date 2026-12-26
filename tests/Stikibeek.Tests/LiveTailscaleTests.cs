@@ -21,7 +21,7 @@ public sealed class LiveTailscaleTests(ITestOutputHelper output)
         var settings = new SettingsStore(folder.Path);
         var windows = new FakeWindows();
         WebServer NewServer() => new(settings, new AppRegistry(settings, windows),
-            new FrameStore(new FakeCapturer(), TimeProvider.System), new FakePc(), TimeProvider.System);
+            new FrameStore(new FakeCapturer(), TimeProvider.System), new FakePc(), TimeProvider.System, () => NoUpdates.News);
         var phone = new PhoneAccessService(settings, cli, async (address, cancel) =>
         {
             try { return (await http.GetStringAsync(new Uri(address, "api/state"), cancel)).Contains("paused"); }

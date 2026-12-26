@@ -15,12 +15,13 @@ public sealed class WebServerTests : IAsyncLifetime
     readonly SettingsStore settings;
     readonly AppRegistry registry;
     readonly WebServer server;
+    UpdateNews news = NoUpdates.News;
 
     public WebServerTests()
     {
         settings = new SettingsStore(folder.Path);
         registry = new AppRegistry(settings, windows);
-        server = new WebServer(settings, registry, new FrameStore(capturer, clock), pc, clock);
+        server = new WebServer(settings, registry, new FrameStore(capturer, clock), pc, clock, () => news);
         windows.Open.AddRange([
             FakeWindows.Window(1, @"C:\Apps\Ups.exe", "Battery"), FakeWindows.Window(2, @"C:\Apps\Bank.exe", "Private")]);
         registry.Register(windows.Open[0]);
@@ -181,9 +182,28 @@ public sealed class WebServerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_phone_is_told_about_a_newer_version()
+    {
+        Assert.Contains("\"version\":\"1.0.0\",\"newer\":null", await http.GetStringAsync("/api/state"));
+        news = news with { Newer = new(new Version(1, 2, 0), new("https://x/"), new("https://x/"), new("https://x/")) };
+        Assert.Contains("\"newer\":\"1.2.0\"", await http.GetStringAsync("/api/state"));
+        settings.Update(s => s with { Paused = true });
+        Assert.Contains("\"newer\":\"1.2.0\"", await http.GetStringAsync("/api/state"));
+    }
+
+    [Fact]
+    public async Task Only_pictures_count_as_viewing()
+    {
+        await http.GetStringAsync("/api/state"); // The app asks for this itself, to check the address.
+        Assert.Equal(DateTimeOffset.MinValue, server.LastViewed);
+        await http.GetAsync("/api/frame/1");
+        Assert.Equal(clock.Now, server.LastViewed);
+    }
+
+    [Fact]
     public async Task A_busy_port_is_reported()
     {
-        var second = new WebServer(settings, registry, new FrameStore(capturer, clock), pc, clock);
+        var second = new WebServer(settings, registry, new FrameStore(capturer, clock), pc, clock, () => news);
         await Assert.ThrowsAnyAsync<IOException>(() => second.StartAsync(server.Port));
     }
 }

@@ -1,81 +1,79 @@
 using System.Diagnostics;
-using System.Security;
-using System.Security.Principal;
-using System.Text;
 
 namespace Stikibeek.Helper;
 
 /// <summary>
-/// Registers a task that lets the user start this helper elevated without another prompt. Run by the app's
-/// installer, which has already copied everything to Program Files, where only administrators can change it.
+/// The installer's and updater's work that needs administrator rights. Everything is already in Program Files,
+/// where only administrators can change it.
 /// </summary>
 static class Installer
 {
-    const int NotAdministrator = 5, WrongFolder = 7, NotAnApp = 8;
+    const int Ok = 0, Failed = 1, NotAdministrator = 5, WrongFolder = 7, NotAnApp = 8;
+    static readonly TimeSpan CleanUpLimit = TimeSpan.FromMinutes(2), StopLimit = TimeSpan.FromSeconds(10);
+    // Settings that make the .NET runtime load outside code. See docs/FINDINGS.md, section 12.
+    static readonly string[] RuntimeSettings = ["CORECLR_", "DOTNET_", "COMPlus_", "COR_"];
 
-    public static string AllowedClient => Path.Combine(AppContext.BaseDirectory, Protocol.AppProgram);
+    static string Folder => AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
 
-    public static int Register()
+    public static string AllowedClient => Path.Combine(Folder, Protocol.AppProgram);
+
+    static int Protected(Func<int> work) => !Environment.IsPrivilegedProcess ? NotAdministrator
+        // Anywhere else, any program could replace our files and gain administrator rights.
+        : !Protocol.IsProtected(Folder) ? WrongFolder : work();
+
+    public static int Register() => Protected(() =>
     {
-        if (!Environment.IsPrivilegedProcess) return NotAdministrator;
-        // Anywhere else, any program could replace this file and gain administrator rights.
-        if (!Protocol.IsProtected(AppContext.BaseDirectory)) return WrongFolder;
+        AppSignals.RememberUser();
+        var (user, helper) = (AppSignals.User, Environment.ProcessPath!);
+        try
+        {
+            Tasks.Create(Tasks.Helper, helper, "--task", user, TaskRights.UserAsAdministrator, Folder);
+            Tasks.Create(Tasks.Start, AllowedClient, "--background", user, TaskRights.User, Folder);
+            Tasks.Create(Tasks.Update, helper, "--update", user, TaskRights.Windows, Folder);
+            return Ok;
+        }
+        catch (IOException) { return Failed; }
+    });
 
-        var xml = Path.Combine(AppContext.BaseDirectory, "task.xml");
-        File.WriteAllText(xml, TaskXml(Environment.ProcessPath!, WindowsIdentity.GetCurrent().User!.Value, "HighestAvailable"),
-            Encoding.Unicode);
-        try { return Schtasks("/create", "/tn", Protocol.TaskName, "/xml", xml, "/f"); }
-        finally { File.Delete(xml); }
+    /// <summary>Stops the app, wherever it runs from, and the helpers in this folder.</summary>
+    public static int StopApp()
+    {
+        if (!AppSignals.AskToExit(AppSignals.User)) return Failed;
+        if (Environment.IsPrivilegedProcess) AppFolder.StopAll(Folder, StopLimit);
+        return Ok;
     }
 
-    public static int Unregister()
+    public static int Unregister() => Protected(() =>
     {
-        if (!Environment.IsPrivilegedProcess) return NotAdministrator;
-        AdminApps.Machine.Clear();
-        Schtasks("/end", "/tn", Protocol.TaskName);
-        return Schtasks("/delete", "/tn", Protocol.TaskName, "/f");
-    }
+        if (StopApp() != Ok) return Failed;
+        var start = new ProcessStartInfo(AllowedClient, ["--uninstall"]) { UseShellExecute = false };
+        foreach (var name in start.Environment.Keys.Where(k => RuntimeSettings.Any(
+            r => k.StartsWith(r, StringComparison.OrdinalIgnoreCase))).ToList()) start.Environment.Remove(name);
+        using (var cleanUp = Process.Start(start)!) cleanUp.WaitForExit(CleanUpLimit);
+        foreach (var task in Tasks.All) Tasks.Delete(task);
+        AppSignals.ForgetMachine();
+        return Ok;
+    });
 
     /// <summary>Adds one app to the list the elevated helper may work with.</summary>
-    public static int Allow(string program) =>
-        !Environment.IsPrivilegedProcess ? NotAdministrator : AdminApps.Machine.Add(program) ? 0 : NotAnApp;
+    public static int Allow(string program) => Protected(() => AdminApps.Machine.Add(program) ? Ok : NotAnApp);
 
-    /// <summary>The security descriptor lets the user run the task, but not change it.</summary>
-    public static string TaskXml(string program, string userSid, string runLevel) => $"""
-        <?xml version="1.0" encoding="UTF-16"?>
-        <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-          <RegistrationInfo>
-            <Description>Captures and reopens windows of the administrator apps you approved in STIKIBEEK.</Description>
-            <SecurityDescriptor>D:P(A;;FA;;;BA)(A;;FA;;;SY)(A;;GRGX;;;{userSid})</SecurityDescriptor>
-          </RegistrationInfo>
-          <Principals>
-            <Principal id="Author">
-              <UserId>{userSid}</UserId>
-              <LogonType>InteractiveToken</LogonType>
-              <RunLevel>{runLevel}</RunLevel>
-            </Principal>
-          </Principals>
-          <Settings>
-            <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
-            <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
-            <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
-            <AllowStartOnDemand>true</AllowStartOnDemand>
-            <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
-          </Settings>
-          <Actions Context="Author">
-            <Exec>
-              <Command>{SecurityElement.Escape(program)}</Command>
-              <Arguments>--task</Arguments>
-            </Exec>
-          </Actions>
-        </Task>
-        """;
-
-    static int Schtasks(params string[] arguments)
+    /// <summary>Started by the task. Continues in a copy, because the installer replaces this file.</summary>
+    public static int StartUpdate() => Protected(() =>
     {
-        var program = Path.Combine(Environment.SystemDirectory, "schtasks.exe");
-        using var process = Process.Start(new ProcessStartInfo(program, arguments) { CreateNoWindow = true })!;
-        process.WaitForExit();
-        return process.ExitCode;
-    }
+        var folder = Directory.CreateDirectory(UpdateStatus.Folder(Folder)).FullName;
+        var copy = Path.Combine(folder, Protocol.HelperProgram);
+        try { File.Copy(Environment.ProcessPath!, copy, overwrite: true); }
+        catch (IOException) { return Failed; } // An update is already running.
+        using var process = Process.Start(new ProcessStartInfo(copy, ["--apply-update"]) { UseShellExecute = false });
+        return Ok;
+    });
+
+    /// <summary>Runs in the copy, one folder below the app.</summary>
+    public static int ApplyUpdate() => Protected(() =>
+    {
+        using var actions = new UpdateActions(Path.GetDirectoryName(Folder)!);
+        try { return new Updater(actions).Run() is UpdateStep.None or UpdateStep.Installed ? Ok : Failed; }
+        catch (HttpRequestException) { return Failed; } // Nothing was changed yet.
+    });
 }

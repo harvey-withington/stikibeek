@@ -99,6 +99,7 @@ async function update() {
   const response = await request('/api/state');
   if (!response.ok) throw new Error(String(response.status));
   const state = await response.json();
+  $('version').textContent = state.newer ? say('newer', state.newer) : say('version', state.version);
   if (state.paused) {
     removeCards(new Set());
     $('message').textContent = say('paused');

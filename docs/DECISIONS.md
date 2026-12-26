@@ -45,6 +45,7 @@ The .NET figures are for a skeleton with a tray icon and web server. The Go skel
 - It answers only the `Stikibeek.exe` in its own folder, and works only on apps in its own list.
 - It runs only while pictures are being requested, and stops itself if a capture hangs.
 - Its files must be in a folder that only administrators can change, such as Program Files. Otherwise any program could replace it and gain administrator rights.
+- It must be compiled to native code. A normal .NET program can be made to load outside DLLs through environment settings. See `FINDINGS.md`, section 12.
 
 ### Conditions for doing more than taking pictures
 
@@ -67,3 +68,15 @@ Known risk, accepted for private use or a free release: STICKYBEAK is a register
 ## 4. Installer
 
 **Inno Setup 6.** It is free, needed only for building, and handles upgrades and uninstalling. MSIX was not chosen because it must be signed. The installer is unsigned for now, so Windows SmartScreen warns about it.
+
+## 5. Updates
+
+**Decided by the user on 27 December 2026:** updates come from GitHub releases, and the user chooses how. The default only tells them about a new version. The design follows BRUV 2's decision 0007, with UNCLI's undo.
+
+- **The app only checks and asks.** It can start the update task, but can't tell it what to install.
+- **The task does the work.** It runs as Windows' SYSTEM account, and only administrators can change it. It finds the newest release itself, accepts downloads only from this repository's releases, checks the SHA-256, and installs only a newer version.
+- **It undoes a bad update.** It keeps a copy of the old version, and puts it back if the new one doesn't start and serve its page within two minutes. An undone version isn't tried again automatically.
+- **Automatic updates wait** until nobody has requested a picture for 10 minutes and Settings is closed.
+- **The phone has no update button**, because the web server must not change anything.
+
+**Main risk:** whoever controls the GitHub account can install software with administrator rights on every PC that updates. The checksum catches only damaged downloads, because it comes from the same place. Protect the account with two-factor sign-in. Signing releases with a key kept elsewhere would help more.

@@ -106,6 +106,7 @@ src/Stikibeek/
   Diagnostics/              the report shown in Settings
   Capture/                  capture methods, scheduling, cache
   Tailscale/                CLI wrapper and output parsing
+  Updates/                  checks for new versions and asks for them to be installed
   Web/                      endpoints and phone page
   Settings/                 model, storage, migration
   Interop/                  Win32 declarations, session and display state
@@ -280,18 +281,16 @@ tailscale serve --https=443 off
 
 Unsigned installers trigger a Windows SmartScreen warning. Code signing is a separate decision, needed only if the app will be shared with others.
 
-### Phase 5: Automatic updates (planned, not started)
+### Phase 5: Automatic updates (built; no real update tried yet)
 
-Modelled on BRUV 2's decision 0007, with UNCLI's undo (its decision 0053).
+- Checks GitHub releases shortly after starting, then every 6 hours. Settings: just tell me (default), install automatically, or don't check
+- A task that only administrators can change downloads, checks and installs the new version, and puts the old one back if the new one doesn't work
+- The phone shows the version and any newer one
+- Pushing a tag such as `v1.0.0` tests, builds and publishes a release
 
-- Check GitHub releases shortly after starting, then every 6 hours. Settings: automatic, just tell me, or off. The default is still to be confirmed; automatic is proposed.
-- Install only when nobody is viewing.
-- The installer registers a second task that only administrators can change. It takes nothing from the app: it finds the newest release itself, downloads it into Program Files, checks its SHA-256, and installs only a newer version.
-- If the new version doesn't start and serve its page, put the previous one back and say so.
-- The phone shows the version and any available update, but has no update button, because the web server must not change anything.
-- Pushing a version tag builds and publishes the release.
+See `DECISIONS.md`, section 5, for the design and its main risk.
 
-**Needs first:** a public repository, because reading a private one would mean storing a key on every PC. **Main risk:** whoever controls the GitHub account can install with administrator rights. The checksum catches only damaged downloads; signing would help more.
+**Done when:** an installed copy has updated itself from a real release, and has undone a deliberately broken one.
 
 ### Later ideas
 

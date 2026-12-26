@@ -17,6 +17,10 @@ sealed record RegisteredApp(Guid Id, string ProcessName, string? Path, WhenMinim
     [JsonIgnore] public string Name => PhoneName ?? ProcessName;
 }
 
+/// <summary>What to do about new releases.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<UpdateChoice>))]
+enum UpdateChoice { Tell, Automatic, Off }
+
 /// <summary>The one Tailscale serve entry this app created, exactly as it was set.</summary>
 sealed record ServeEntry(int HttpsPort, string Target);
 
@@ -30,6 +34,7 @@ sealed record AppSettings
     public bool KeepAwake { get; init; }
     /// <summary>Starting with Windows is turned on once. After that the choice is the user's.</summary>
     public bool StartupOffered { get; init; }
+    public UpdateChoice Updates { get; init; }
     public ServeEntry? Serve { get; init; }
     public IReadOnlyList<RegisteredApp> Apps { get; init; } = [];
 }

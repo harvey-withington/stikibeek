@@ -1,0 +1,32 @@
+# Pushing a tag such as v1.2.0 builds the installer and publishes it with its checksum.
+# Installed copies then offer that version. They ignore pre-releases and any other kind of tag.
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Test
+        shell: pwsh
+        run: ./tools/test.ps1 -WithoutWindows
+      - name: Build
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          ./tools/publish.ps1 -Version $env:GITHUB_REF_NAME.TrimStart('v')
+      - name: Publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME publish/Stikibeek-Setup.exe publish/SHA256SUMS.txt --verify-tag --generate-notes

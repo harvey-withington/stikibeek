@@ -2,7 +2,7 @@ using System.Security;
 
 namespace Stikibeek;
 
-/// <summary>Starting with Windows, and keeping the PC awake.</summary>
+/// <summary>Starting with Windows, keeping the PC awake, and updates.</summary>
 sealed class GeneralPage : UserControl
 {
     readonly Services services;
@@ -23,7 +23,7 @@ sealed class GeneralPage : UserControl
             if (!Shell.Open("ms-settings:startupapps")) problem.Text = Strings.General_CantOpen;
         });
         Controls.Add(PageParts.Column(startup, blocked, openStartup, PageParts.Words(Strings.General_Restart),
-            awake, PageParts.Words(Strings.General_AwakeDetail), problem));
+            awake, PageParts.Words(Strings.General_AwakeDetail), problem, new UpdatesPanel(services)));
 
         startup.CheckedChanged += (_, _) => Change(() => services.Startup.Set(startup.Checked));
         awake.CheckedChanged += (_, _) => Change(() => services.Settings.Update(s => s with { KeepAwake = awake.Checked }));

@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Security;
 using System.Text.Json;
+using Stikibeek.Helper;
 
 namespace Stikibeek;
 
@@ -9,7 +10,11 @@ sealed class Services : IDisposable
 {
     readonly HelperClient normal = new(HelperLauncher.StartNormal);
     readonly HelperClient elevated = new(HelperLauncher.StartElevated);
+    static readonly TimeSpan QuietBeforeUpdate = TimeSpan.FromMinutes(10);
+
     readonly HttpClient http = new();
+    readonly HttpClient github = Releases.NewClient();
+    readonly CancellationTokenSource closing = new();
     readonly WebServer web;
     readonly PcState pc;
 
@@ -22,7 +27,10 @@ sealed class Services : IDisposable
         Frames = new FrameStore(new WindowCapturer(normal, elevated, new GraphicsCapturer(), pc), TimeProvider.System);
         Phone = new PhoneAccessService(Settings, new TailscaleCli(), IsOurPageAsync);
         Keeper = new MinimizedKeeper(Settings, Windows, new WindowMoves(elevated), settingsFolder, TimeProvider.System);
-        web = new WebServer(Settings, Registry, Frames, pc, TimeProvider.System);
+        Updates = new UpdateService(Settings, UpdateStatus.Folder(AppContext.BaseDirectory), TimeProvider.System,
+            cancel => Releases.FindNewestAsync(github, cancel), () => HelperLauncher.Installed && Tasks.Run(Tasks.Update),
+            () => SettingsOpen || DateTimeOffset.UtcNow - web!.LastViewed < QuietBeforeUpdate);
+        web = new WebServer(Settings, Registry, Frames, pc, TimeProvider.System, () => Updates.News);
         this.pc = pc;
     }
 
@@ -32,6 +40,9 @@ sealed class Services : IDisposable
     public FrameStore Frames { get; }
     public PhoneAccessService Phone { get; }
     public MinimizedKeeper Keeper { get; }
+    public UpdateService Updates { get; }
+    /// <summary>An update would close the window under the user.</summary>
+    public bool SettingsOpen { get; set; }
     public WindowsStartup Startup { get; } = new(Environment.ProcessPath!);
 
     /// <summary>Why the phone page isn't available, in words for the user, or null.</summary>
@@ -45,6 +56,7 @@ sealed class Services : IDisposable
         catch (IOException) { ServerProblem = string.Format(Strings.Problem_Port, port); }
         Keeper.Start();
         OfferStartup();
+        _ = Task.Run(() => Updates.RunAsync(closing.Token));
     }
 
     /// <summary>Turns on starting with Windows the first time only, so the user's later choice sticks.</summary>
@@ -99,11 +111,13 @@ sealed class Services : IDisposable
 
     public void Dispose()
     {
+        closing.Cancel();
         Keeper.Dispose();
         try { Task.Run(web.StopAsync).GetAwaiter().GetResult(); }
         catch (OperationCanceledException) { } // A viewer kept its connection open; we are exiting anyway.
         normal.Dispose();
         elevated.Dispose();
         http.Dispose();
+        github.Dispose();
     }
 }

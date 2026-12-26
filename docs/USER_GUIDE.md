@@ -33,6 +33,18 @@ It starts by itself whenever you sign in to Windows. After a restart, nothing is
 
 **Apps that run as administrator** need your approval before they can be reopened. Tick the app, then choose **Approve…**. Windows asks once per app. Uninstalling removes all approvals.
 
+## New versions
+
+STIKIBEEK looks for new versions on GitHub. Choose what happens in Settings, under **General**:
+
+| Choice | What it does |
+|---|---|
+| **Just tell me** | Shows a message on the PC and a line on the phone page. Choose **Update now** in Settings when it suits you |
+| **Install automatically** | Installs it once nobody has looked for 10 minutes |
+| **Don't check** | Never contacts GitHub, unless you choose **Check now** |
+
+Updating takes about a minute and needs no administrator prompt. If the new version doesn't work, the old one is put back.
+
 ## If something is wrong
 
 | What you see | What to do |

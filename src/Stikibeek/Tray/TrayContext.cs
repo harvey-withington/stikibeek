@@ -16,6 +16,7 @@ sealed class TrayContext : ApplicationContext
     readonly CancellationTokenSource closing = new();
     readonly Control ui = new(); // Brings events from other threads to this one.
     SettingsForm? form;
+    Version? toldAbout;
 
     public TrayContext(Services services, bool openSettings)
     {
@@ -39,6 +40,7 @@ sealed class TrayContext : ApplicationContext
 
         services.Settings.Changed += () => ui.BeginInvoke(Refresh);
         services.Phone.Changed += () => ui.BeginInvoke(Refresh);
+        services.Updates.Changed += () => ui.BeginInvoke(TellAboutUpdate);
         phoneTimer.Tick += (_, _) => CheckPhone();
         Refresh();
         tray.Visible = true;
@@ -58,7 +60,8 @@ sealed class TrayContext : ApplicationContext
         {
             form = new SettingsForm(services) { Icon = icons[TrayState.Working] };
             // Closing Settings leaves the app in the tray.
-            form.FormClosed += (_, _) => form = null;
+            services.SettingsOpen = true;
+            form.FormClosed += (_, _) => { form = null; services.SettingsOpen = false; };
             form.Show();
         }
         if (form.WindowState == FormWindowState.Minimized) form.WindowState = FormWindowState.Normal;
@@ -79,6 +82,15 @@ sealed class TrayContext : ApplicationContext
     {
         bringBack.Enabled = services.Keeper.AnyMoved;
         bringBack.Text = bringBack.Enabled ? Strings.Menu_BringBack : Strings.Menu_NothingMoved;
+    }
+
+    /// <summary>Once per version. Settings and the phone keep showing it.</summary>
+    void TellAboutUpdate()
+    {
+        if (services.Updates.News.Newer?.Version is not { } version || version == toldAbout) return;
+        toldAbout = version;
+        if (services.Settings.Current.Updates == UpdateChoice.Tell)
+            tray.ShowBalloonTip(0, Strings.AppName, string.Format(Strings.Update_Tell, version), ToolTipIcon.Info);
     }
 
     void Warn(string text) => tray.ShowBalloonTip(0, Strings.AppName, text, ToolTipIcon.Warning);
