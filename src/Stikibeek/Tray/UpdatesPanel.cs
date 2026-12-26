@@ -3,7 +3,7 @@ using Stikibeek.Helper;
 namespace Stikibeek;
 
 /// <summary>What to do about new releases, whether there is one, and how the last update went.</summary>
-sealed class UpdatesPanel : UserControl
+sealed class UpdatesPanel : SectionPanel
 {
     readonly Services services;
     readonly ComboBox choice = PageParts.List();
@@ -16,9 +16,6 @@ sealed class UpdatesPanel : UserControl
     public UpdatesPanel(Services services)
     {
         this.services = services;
-        AutoSize = true;
-        Dock = DockStyle.Top;
-        Margin = Padding.Empty;
         // In the order of the enum.
         choice.Items.AddRange([Strings.Update_Choice_Tell, Strings.Update_Choice_Automatic, Strings.Update_Choice_Off]);
         choice.AccessibleName = Strings.Update_Choice;

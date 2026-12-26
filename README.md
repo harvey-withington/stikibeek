@@ -8,7 +8,7 @@ To install and use it, see the [user guide](docs/USER_GUIDE.md).
 
 - **`prototype/`**: working proof of concept with a browser-based app picker and manual Tailscale setup.
 - **`spikes/`**: throwaway Phase 0 tests. Results are in [findings](docs/FINDINGS.md), and the reasons for the tech stack are in [decisions](docs/DECISIONS.md).
-- **`src/Stikibeek/`**: the tray app. All five phases of the [project plan](docs/PROJECT_PLAN.md) are built. The plan lists what still needs trying on a real PC.
+- **`src/Stikibeek/`**: the tray app. All six phases of the [project plan](docs/PROJECT_PLAN.md) are built. The plan lists what still needs trying on a real PC.
 - **`src/Stikibeek.Helper/`**: a small program that takes pictures and moves windows. An elevated copy handles administrator apps the user has approved. It also installs updates.
 - **`installer/`**: the [Inno Setup](https://jrsoftware.org/isinfo.php) script.
 

@@ -1,3 +1,4 @@
+using Microsoft.Win32;
 using System.Diagnostics;
 
 namespace Stikibeek.Helper;
@@ -72,7 +73,7 @@ static class Installer
     /// <summary>Runs in the copy, one folder below the app.</summary>
     public static int ApplyUpdate() => Protected(() =>
     {
-        using var actions = new UpdateActions(Path.GetDirectoryName(Folder)!);
+        using var actions = new UpdateActions(Path.GetDirectoryName(Folder)!, Registry.LocalMachine);
         try { return new Updater(actions).Run() is UpdateStep.None or UpdateStep.Installed ? Ok : Failed; }
         catch (HttpRequestException) { return Failed; } // Nothing was changed yet.
     });

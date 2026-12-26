@@ -148,13 +148,20 @@ public sealed class UpdaterTests
         Directory.CreateDirectory(UpdateStatus.Folder(app.Path));
         File.WriteAllText(At("app.dll"), "old");
         File.WriteAllText(At(@"inner\more.dll"), "old");
-        using var actions = new UpdateActions(app.Path);
+        File.Copy(Path.Combine(Environment.SystemDirectory, "cmd.exe"), At(Stikibeek.Helper.Protocol.AppProgram)); // Any program with a version.
+        const string place = @"Software\StikibeekUndoTest";
+        using var registry = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(place);
+        using var listed = registry.CreateSubKey(UpdateActions.InstalledApps);
+        listed.SetValue("DisplayVersion", "2.0.0.0");
+        using var actions = new UpdateActions(app.Path, registry);
         actions.Backup();
         File.WriteAllText(At("app.dll"), "new");
         File.Delete(At(@"inner\more.dll"));
         actions.Restore();
         Assert.Equal("old", File.ReadAllText(At("app.dll")));
         Assert.Equal("old", File.ReadAllText(At(@"inner\more.dll")));
+        Assert.Equal($"{actions.Installed}.0", listed.GetValue("DisplayVersion"));
+        Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(place);
         actions.Report(UpdateStep.WentBack, new Version(2, 0, 0));
         Assert.Equal(new(UpdateStep.WentBack, new Version(2, 0, 0)), UpdateStatus.Read(UpdateStatus.Folder(app.Path)));
         actions.CleanUp();

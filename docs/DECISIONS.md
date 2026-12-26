@@ -83,15 +83,17 @@ Known risk, accepted for private use or a free release: STICKYBEAK is a register
 
 ## 6. Pairing phones
 
-**Agreed with the user on 27 December 2026, to be built before 1.0.** Until then, any device the Tailscale network allows to reach the PC can view the shared apps.
+**Agreed with the user and built on 27 December 2026.** Before version 0.9.3, any device the Tailscale network allowed to reach the PC could view the shared apps.
 
 - Settings shows a QR code and a code to type. It works once and expires after five minutes. The user then allows the phone by name on the PC, which can be done over Remote Desktop.
 - A phone stays paired until it is removed in Settings, which shuts it out at once.
 - Asking to pair is the web server's only exception to changing nothing.
+- The phone keeps a random key, and the PC keeps only its hash. The phone sends the key in a header rather than a cookie, so other websites can't make it send the key, and other programs published at the same address never receive it.
+- It doesn't protect against software running as the same Windows user, which could take screenshots anyway.
 
 **Design it for interaction too**, because the phone may later control windows:
 
-- Permissions belong to each phone. Every phone starts as view-only, and being paired never implies control.
+- Permissions belong to each phone. Every phone starts as view-only, and being paired never implies control. There is no permission setting yet, because there is only one permission. When one is added, phones already paired must stay view-only.
 - Control is granted per phone, on the PC only. It is off by default.
 - The server checks the phone and its permission on every request.
 - Before control is built, it needs its own design: which apps may be controlled, protection against other websites sending requests, asking for the phone's fingerprint or PIN, and showing on the PC who did what.

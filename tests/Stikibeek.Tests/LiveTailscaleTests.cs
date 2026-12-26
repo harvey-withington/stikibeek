@@ -21,10 +21,10 @@ public sealed class LiveTailscaleTests(ITestOutputHelper output)
         var settings = new SettingsStore(folder.Path);
         var windows = new FakeWindows();
         WebServer NewServer() => new(settings, new AppRegistry(settings, windows),
-            new FrameStore(new FakeCapturer(), TimeProvider.System), new FakePc(), TimeProvider.System, () => NoUpdates.News);
+            new FrameStore(new FakeCapturer(), TimeProvider.System), new Pairing(settings, TimeProvider.System), new FakePc(), TimeProvider.System, () => NoUpdates.News);
         var phone = new PhoneAccessService(settings, cli, async (address, cancel) =>
         {
-            try { return (await http.GetStringAsync(new Uri(address, "api/state"), cancel)).Contains("paused"); }
+            try { return (await http.GetAsync(new Uri(address, "api/state"), cancel)).Headers.Contains(WebServer.PairingHeader); }
             catch (HttpRequestException e) { output.WriteLine(e.Message); return false; }
         });
         Task<string?> SetUp() => phone.SetUpAsync(link => output.WriteLine("Approval wanted"), CancellationToken.None);

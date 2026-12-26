@@ -24,6 +24,10 @@ enum UpdateChoice { Tell, Automatic, Off }
 /// <summary>The one Tailscale serve entry this app created, exactly as it was set.</summary>
 sealed record ServeEntry(int HttpsPort, string Target);
 
+/// <summary>A phone the user has allowed to see the shared apps. It may only look.</summary>
+/// <param name="KeyHash">SHA-256 of the key the phone keeps.</param>
+sealed record PairedPhone(Guid Id, string Name, string KeyHash, DateTimeOffset PairedAt);
+
 sealed record AppSettings
 {
     public const int CurrentVersion = 1;
@@ -37,4 +41,5 @@ sealed record AppSettings
     public UpdateChoice Updates { get; init; }
     public ServeEntry? Serve { get; init; }
     public IReadOnlyList<RegisteredApp> Apps { get; init; } = [];
+    public IReadOnlyList<PairedPhone> Phones { get; init; } = [];
 }

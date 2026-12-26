@@ -3,7 +3,7 @@ namespace Stikibeek;
 /// <summary>Shows whether the phone can connect, and sets it up.</summary>
 sealed class PhonePage : UserControl
 {
-    const int RefreshMilliseconds = 10_000, QrModule = 5;
+    const int RefreshMilliseconds = 10_000;
     const string DownloadPage = "https://tailscale.com/download/windows";
 
     readonly Services services;
@@ -12,11 +12,9 @@ sealed class PhonePage : UserControl
     readonly Label failure = PageParts.Words(warning: true);
     readonly Button setUp, approve, openTailscale, download, copy;
     readonly TextBox address = new() { ReadOnly = true, Width = 460, Margin = Theme.Gap, Anchor = AnchorStyles.None };
-    readonly PictureBox qr = new() { SizeMode = PictureBoxSizeMode.AutoSize, Margin = Theme.Gap };
     readonly System.Windows.Forms.Timer timer = new() { Interval = RefreshMilliseconds };
     readonly CancellationTokenSource closing = new();
     Uri? approval;
-    string qrText = "";
     bool settingUp;
 
     public PhonePage(Services services)
@@ -37,7 +35,7 @@ sealed class PhonePage : UserControl
             failure.Text = services.CopyAddress() ? "" : Strings.Access_CantCopy);
 
         Controls.Add(PageParts.Column(status, warning, failure, PageParts.Row(setUp, approve, openTailscale, download),
-            PageParts.Row(address, copy), PageParts.Words(Strings.Access_Scan), qr, PageParts.Words(Strings.Access_Who)));
+            PageParts.Row(address, copy), new PairingPanel(services), PageParts.Words(Strings.Access_Who)));
 
         services.Phone.Changed += OnChanged;
         timer.Tick += async (_, _) => { if (Visible) await RefreshAsync(checkAddress: false); };
@@ -108,11 +106,6 @@ sealed class PhonePage : UserControl
         var link = access.State == PhoneState.Working ? access.Address!.AbsoluteUri : "";
         address.Text = link.Length > 0 ? link : Strings.Access_NoAddress;
         address.Enabled = copy.Enabled = link.Length > 0;
-        if (link == qrText) return;
-        qrText = link;
-        var old = qr.Image;
-        qr.Image = link.Length > 0 ? QrPicture.Draw(link, LogicalToDeviceUnits(QrModule)) : null;
-        old?.Dispose();
     }
 
     protected override void Dispose(bool disposing)
@@ -122,7 +115,6 @@ sealed class PhonePage : UserControl
             services.Phone.Changed -= OnChanged;
             timer.Dispose();
             closing.Cancel(); // Also stops a setup command that is still waiting for approval.
-            qr.Image?.Dispose();
         }
         base.Dispose(disposing);
     }

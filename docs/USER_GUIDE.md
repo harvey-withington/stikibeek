@@ -11,8 +11,9 @@ Have a nosy at your PC's app windows from your phone. View only: nothing on the 
 
 1. Run `Stikibeek-Setup.exe` and approve the administrator prompt. Windows may first warn about an unknown publisher, because the installer isn't signed. Choose **More info**, then **Run anyway**.
 2. In Settings, on the **Apps** tab, tick the apps you want to see.
-3. On the **Phone** tab, choose **Set up** if it isn't greyed out. Then scan the code with your phone.
-4. On the phone, open the browser menu and choose **Add to home screen**. It then opens like an app.
+3. On the **Phone** tab, choose **Set up** if it isn't greyed out.
+4. Choose **Pair a phone** and scan the code with your phone. Tap **Pair** on the phone, then choose **Allow** on the PC.
+5. On the phone, open the browser menu and choose **Add to home screen**. It then opens like an app. If it asks to be paired again, as an iPhone may, choose **Pair a phone** once more and type the code.
 
 It starts by itself whenever you sign in to Windows. After a restart, nothing is shared until you sign in. Signing in over Remote Desktop is enough.
 
@@ -50,6 +51,7 @@ Updating takes about a minute and needs no administrator prompt. If the new vers
 | What you see | What to do |
 |---|---|
 | Can't reach the PC | Check that the PC is on and you are signed in, and that Tailscale is connected on both |
+| The phone says it isn't paired | On the **Phone** tab, choose **Pair a phone**. Codes work once and last five minutes |
 | Phone tab says "needs attention" | Open it. It says what is wrong and offers a fix |
 | Minimized on the PC | Open the window, or change **When minimized** for that app |
 | This app blocks screen capture | Look for a screen security setting in that app. STIKIBEEK doesn't get around it |
@@ -60,7 +62,8 @@ The **Diagnostics** tab shows how each app is captured. **Copy report** leaves o
 ## Privacy
 
 - Pictures stay in the PC's memory. They are never saved or sent anywhere except to your phone.
-- Everyone your Tailscale network allows to reach the PC can see the apps you share. Nothing is published to the internet.
+- Only phones you have paired can see the apps you share. Nothing is published to the internet.
+- Lost a phone? Choose **Remove** next to it on the **Phone** tab. It is shut out at once.
 - **Pause sharing** in the tray menu stops everything at once.
 
 ## Uninstall

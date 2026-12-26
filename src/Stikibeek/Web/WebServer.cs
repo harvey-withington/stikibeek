@@ -6,16 +6,22 @@ namespace Stikibeek;
 
 /// <summary>
 /// The phone page and its data. Listens on loopback only; tailscale serve makes it reachable from the phone.
-/// It has only GET endpoints, and none of them change anything.
+/// Apps and pictures are only for paired phones. The only thing a visitor can change is to ask to be paired.
 /// </summary>
 /// <param name="news">What the page says about versions.</param>
-sealed class WebServer(SettingsStore settings, AppRegistry registry, FrameStore frames, IPcState pc, TimeProvider clock,
-    Func<UpdateNews> news)
+sealed class WebServer(SettingsStore settings, AppRegistry registry, FrameStore frames, Pairing pairing, IPcState pc,
+    TimeProvider clock, Func<UpdateNews> news)
 {
+    /// <summary>On every refusal, so a phone knows whether to wait, and the app can recognize its own page.</summary>
+    public const string PairingHeader = "X-Stikibeek-Pairing";
+    const int LargestRequest = 4096;
+    const string KeyPrefix = "Bearer ";
+
     static readonly TimeSpan SuspiciouslyStill = TimeSpan.FromSeconds(60);
     static readonly Dictionary<string, string> PageFiles = new()
     {
-        ["/phone.js"] = "phone.js", ["/viewer.js"] = "viewer.js", ["/phone.css"] = "phone.css"
+        ["/phone.js"] = "phone.js", ["/viewer.js"] = "viewer.js", ["/pair.js"] = "pair.js",
+        ["/phone.css"] = "phone.css"
     };
 
     WebApplication? app;
@@ -34,6 +40,7 @@ sealed class WebServer(SettingsStore settings, AppRegistry registry, FrameStore 
         builder.WebHost.ConfigureKestrel(o =>
         {
             o.AddServerHeader = false;
+            o.Limits.MaxRequestBodySize = LargestRequest;
             o.Listen(IPAddress.Loopback, port);
         });
         var next = builder.Build();
@@ -43,8 +50,9 @@ sealed class WebServer(SettingsStore settings, AppRegistry registry, FrameStore 
         foreach (var (path, png) in Icons()) next.MapGet(path, () => Results.Bytes(png, "image/png"));
         next.MapGet("/manifest.webmanifest", Manifest);
         next.MapGet("/strings.json", PhoneStrings);
-        next.MapGet("/api/state", State);
-        next.MapGet("/api/frame/{id:long}", FrameAsync);
+        next.MapPost("/api/pair", Pair);
+        next.MapGet("/api/state", State).AddEndpointFilter(PairedOnly);
+        next.MapGet("/api/frame/{id:long}", FrameAsync).AddEndpointFilter(PairedOnly);
         try { await next.StartAsync(); }
         catch
         {
@@ -81,6 +89,24 @@ sealed class WebServer(SettingsStore settings, AppRegistry registry, FrameStore 
         headers.CacheControl = "no-store";
         return next(context);
     }
+
+    /// <summary>
+    /// The key comes in a header, not a cookie, so other websites can't make the phone send it, and other programs
+    /// published at the same address never receive it.
+    /// </summary>
+    ValueTask<object?> PairedOnly(EndpointFilterInvocationContext call, EndpointFilterDelegate next)
+    {
+        var sent = call.HttpContext.Request.Headers.Authorization.ToString();
+        var standing = pairing.StandingOf(sent.StartsWith(KeyPrefix, StringComparison.Ordinal) ? sent[KeyPrefix.Length..] : null);
+        if (standing == Standing.Paired) return next(call);
+        call.HttpContext.Response.Headers[PairingHeader] = standing.ToString();
+        return ValueTask.FromResult<object?>(Results.StatusCode(StatusCodes.Status401Unauthorized));
+    }
+
+    sealed record PairRequest(string? Code, string? Name);
+
+    IResult Pair(PairRequest request) =>
+        pairing.Ask(request.Code, request.Name) is { } key ? Results.Json(new { key }) : Results.BadRequest();
 
     static IResult Page()
     {

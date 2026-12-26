@@ -1,4 +1,5 @@
 import { openViewer, refreshViewer, closeViewer } from './viewer.js';
+import { authorization, showPairing, hidePairing } from './pair.js';
 
 const INTERVAL = 2000, TIMEOUT = 25000;
 const cards = new Map();
@@ -52,9 +53,13 @@ function describe(card) {
   refreshViewer(card);
 }
 
-function request(url) {
-  return fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT) });
+function request(url, options = {}) {
+  return fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT), headers: authorization(), ...options });
 }
+
+const askToPair = details => request('/api/pair', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(details)
+});
 
 async function updateFrame(win) {
   const card = cards.get(win.id) ?? makeCard(win.id);
@@ -97,8 +102,15 @@ function removeCards(keep) {
 
 async function update() {
   const response = await request('/api/state');
+  if (response.status === 401) {
+    removeCards(new Set());
+    $('version').textContent = '';
+    $('message').textContent = showPairing(response.headers.get('X-Stikibeek-Pairing'), say, askToPair, tick);
+    return;
+  }
   if (!response.ok) throw new Error(String(response.status));
   const state = await response.json();
+  hidePairing();
   $('version').textContent = state.newer ? say('newer', state.newer) : say('version', state.version);
   if (state.paused) {
     removeCards(new Set());

@@ -1,6 +1,5 @@
 using System.Runtime.InteropServices;
 using System.Security;
-using System.Text.Json;
 using Stikibeek.Helper;
 
 namespace Stikibeek;
@@ -30,7 +29,8 @@ sealed class Services : IDisposable
         Updates = new UpdateService(Settings, UpdateStatus.Folder(AppContext.BaseDirectory), TimeProvider.System,
             cancel => Releases.FindNewestAsync(github, cancel), () => HelperLauncher.Installed && Tasks.Run(Tasks.Update),
             () => SettingsOpen || DateTimeOffset.UtcNow - web!.LastViewed < QuietBeforeUpdate);
-        web = new WebServer(Settings, Registry, Frames, pc, TimeProvider.System, () => Updates.News);
+        Pairing = new Pairing(Settings, TimeProvider.System);
+        web = new WebServer(Settings, Registry, Frames, Pairing, pc, TimeProvider.System, () => Updates.News);
         this.pc = pc;
     }
 
@@ -39,6 +39,7 @@ sealed class Services : IDisposable
     public AppRegistry Registry { get; }
     public FrameStore Frames { get; }
     public PhoneAccessService Phone { get; }
+    public Pairing Pairing { get; }
     public MinimizedKeeper Keeper { get; }
     public UpdateService Updates { get; }
     /// <summary>An update would close the window under the user.</summary>
@@ -103,10 +104,11 @@ sealed class Services : IDisposable
     {
         try
         {
-            using var state = JsonDocument.Parse(await http.GetStringAsync(new Uri(address, "api/state"), cancel));
-            return state.RootElement.ValueKind == JsonValueKind.Object && state.RootElement.TryGetProperty("paused", out _);
+            // The app isn't a paired phone, so it is refused, but only our page refuses in this way.
+            using var response = await http.GetAsync(new Uri(address, "api/state"), cancel);
+            return response.Headers.Contains(WebServer.PairingHeader);
         }
-        catch (Exception e) when (e is HttpRequestException or JsonException) { return false; }
+        catch (HttpRequestException) { return false; }
     }
 
     public void Dispose()

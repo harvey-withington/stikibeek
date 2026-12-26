@@ -34,6 +34,18 @@ h1 img { width: 32px; }
 .view img { display: block; width: 100%; }
 img:not([src]) { display: none; }
 
+#pair {
+  display: grid; gap: 6px; max-width: 420px; padding: 14px; box-sizing: border-box;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+}
+#pair[hidden] { display: none; }
+#pair input, #pair button { font: inherit; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); }
+#pair input { margin-bottom: 8px; background: var(--page); color: inherit; }
+#pair-code { text-transform: uppercase; letter-spacing: .15em; }
+#pair button { background: var(--text); color: var(--page); font-weight: 600; }
+#pair-problem { margin: 0; color: var(--old); }
+#pair-problem:empty { display: none; }
+
 footer { color: var(--quiet); font-size: .85rem; text-align: center; }
 
 #viewer {

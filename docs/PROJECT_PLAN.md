@@ -225,11 +225,10 @@ tailscale serve --https=443 off
 ## 5. Security
 
 - Bind to `127.0.0.1` only. Add no firewall rule.
-- Remove the prototype's web-based app picker. All configuration happens in the native window, so the web server has no endpoints that change anything.
+- Remove the prototype's web-based app picker. All configuration happens in the native window, so the web server has no endpoints that change anything, except asking to pair.
 - Serve pictures only for shared windows. Check on every request.
 - Keep the Host header check to prevent DNS rebinding.
-- Anyone allowed by the tailnet's rules to reach the PC can view shared windows. Say so in Settings.
-- Optional: allow only certain users, based on the identity headers added by `tailscale serve`. Local programs can forge these headers, so they protect against other tailnet users, not against software on the PC.
+- Only phones paired on the PC can see shared windows. See `DECISIONS.md`, section 6.
 - Respect capture blocking set by apps.
 - Keep pictures in memory only. Never write them, or window titles, to logs.
 - Run without administrator rights, except a small capture helper if Phase 0 shows it is needed. See `DECISIONS.md`.
@@ -270,7 +269,7 @@ tailscale serve --https=443 off
 
 **Done when:** a minimized window keeps updating in at least one mode without stealing focus, killing the app never leaves a window lost off-screen after the next start, and one hung app doesn't stop the others.
 
-### Phase 4: Finish and package (built; installing not yet tried)
+### Phase 4: Finish and package (done; uninstalling not yet tried)
 
 - Home-screen install, full-screen view, per-window display names and intervals
 - Let the helper restore and park windows of administrator apps, such as Power Manager II. This needs the app in Program Files first; see `DECISIONS.md`
@@ -281,7 +280,7 @@ tailscale serve --https=443 off
 
 Unsigned installers trigger a Windows SmartScreen warning. Code signing is a separate decision, needed only if the app will be shared with others.
 
-### Phase 5: Automatic updates (built; no real update tried yet)
+### Phase 5: Automatic updates (done; a real update and undo were tried on 27 December 2026)
 
 - Checks GitHub releases shortly after starting, then every 6 hours. Settings: just tell me (default), install automatically, or don't check
 - A task that only administrators can change downloads, checks and installs the new version, and puts the old one back if the new one doesn't work
@@ -292,7 +291,7 @@ See `DECISIONS.md`, section 5, for the design and its main risk.
 
 **Done when:** an installed copy has updated itself from a real release, and has undone a deliberately broken one.
 
-### Phase 6: Pairing (planned, before 1.0)
+### Phase 6: Pairing (built; not yet tried on a real phone)
 
 - Only phones the user has allowed can open the page's data and pictures
 - Permissions per phone, view-only by default, so control can be added later without pairing again

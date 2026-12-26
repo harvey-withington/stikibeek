@@ -13,6 +13,14 @@
 <body>
 <h1><img src="/icon-192.png" alt="">{{AppName}}</h1>
 <p id="message" role="status"></p>
+<form id="pair" autocomplete="off" hidden>
+  <label id="pair-code-label" for="pair-code"></label>
+  <input id="pair-code" required maxlength="20" autocapitalize="characters" spellcheck="false">
+  <label id="pair-name-label" for="pair-name"></label>
+  <input id="pair-name" required maxlength="40">
+  <p id="pair-problem" role="alert"></p>
+  <button id="pair-ask"></button>
+</form>
 <main id="cards"></main>
 <footer id="version"></footer>
 <dialog id="viewer" aria-labelledby="viewer-title">

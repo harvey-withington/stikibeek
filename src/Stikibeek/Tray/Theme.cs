@@ -17,6 +17,7 @@ static class Theme
     public static readonly Size SmallestWindow = new(600, 360);
     public static readonly Size Preview = new(192, 120);
     public const int ChoiceWidth = 220;
+    public const float CodeScale = 1.8f;
     public static readonly Padding Gap = new(8);
     public static readonly Padding ButtonPadding = new(8, 2, 8, 2);
 }

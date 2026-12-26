@@ -16,8 +16,8 @@ A Windows tray app that shows chosen app windows on a phone over Tailscale. Read
 
 ## Must always hold
 
-- The web server listens on `127.0.0.1` only and has no endpoints that change anything.
-- Pictures are served only for windows the user has shared.
+- The web server listens on `127.0.0.1` only and has no endpoints that change anything, except asking to pair a phone.
+- App names and pictures are served only to paired phones, and only for windows the user has shared. Phones are allowed on the PC only.
 - Never run `tailscale funnel` or `tailscale serve reset`. Never replace a serve entry the app didn't create.
 - Never bypass an app's capture protection.
 - Never take focus when handling another app's window. Save its placement to disk before moving it.

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Net.Sockets;
 using System.Text.Json;
 
@@ -6,6 +7,8 @@ namespace Stikibeek.Tests;
 
 public sealed class WebServerTests : IAsyncLifetime
 {
+    const string Key = "test key";
+
     readonly TempFolder folder = new();
     readonly FakeWindows windows = new();
     readonly FakeCapturer capturer = new();
@@ -14,6 +17,7 @@ public sealed class WebServerTests : IAsyncLifetime
     readonly HttpClient http = new();
     readonly SettingsStore settings;
     readonly AppRegistry registry;
+    readonly Pairing pairing;
     readonly WebServer server;
     UpdateNews news = NoUpdates.News;
 
@@ -21,10 +25,13 @@ public sealed class WebServerTests : IAsyncLifetime
     {
         settings = new SettingsStore(folder.Path);
         registry = new AppRegistry(settings, windows);
-        server = new WebServer(settings, registry, new FrameStore(capturer, clock), pc, clock, () => news);
+        pairing = new Pairing(settings, clock);
+        server = new WebServer(settings, registry, new FrameStore(capturer, clock), pairing, pc, clock, () => news);
         windows.Open.AddRange([
             FakeWindows.Window(1, @"C:\Apps\Ups.exe", "Battery"), FakeWindows.Window(2, @"C:\Apps\Bank.exe", "Private")]);
         registry.Register(windows.Open[0]);
+        settings.Update(s => s with { Phones = [new(Guid.NewGuid(), "Test", Pairing.HashOf(Key), clock.Now)] });
+        http.DefaultRequestHeaders.Authorization = new("Bearer", Key);
     }
 
     public async Task InitializeAsync()
@@ -201,9 +208,60 @@ public sealed class WebServerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Only_paired_phones_see_anything()
+    {
+        async Task<string?> Refusal(string path, string? key)
+        {
+            using var stranger = new HttpClient { BaseAddress = http.BaseAddress };
+            if (key is not null) stranger.DefaultRequestHeaders.Authorization = new("Bearer", key);
+            var response = await stranger.GetAsync(path);
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+            Assert.Equal("", await response.Content.ReadAsStringAsync());
+            return response.Headers.GetValues(WebServer.PairingHeader).Single();
+        }
+        foreach (var path in new[] { "/api/state", "/api/frame/1" })
+        {
+            Assert.Equal("Unknown", await Refusal(path, null));
+            Assert.Equal("Unknown", await Refusal(path, "wrong"));
+            Assert.Equal("Unknown", await Refusal(path, settings.Current.Phones[0].KeyHash));
+        }
+        Assert.Equal(DateTimeOffset.MinValue, server.LastViewed);
+
+        pairing.Remove(settings.Current.Phones[0].Id);
+        Assert.Equal("Unknown", await Refusal("/api/frame/1", Key));
+    }
+
+    [Fact]
+    public async Task A_phone_is_let_in_after_the_pc_allows_it()
+    {
+        pairing.Start();
+        Task<HttpResponseMessage> Ask(string code) => http.PostAsJsonAsync("/api/pair", new { code, name = "My phone" });
+        Assert.Equal(HttpStatusCode.BadRequest, (await Ask("WRONG")).StatusCode);
+        var answer = await Ask(pairing.Code!.Value);
+        var key = (await answer.Content.ReadFromJsonAsync<Dictionary<string, string>>())!["key"];
+
+        http.DefaultRequestHeaders.Authorization = new("Bearer", key);
+        var waiting = await http.GetAsync("/api/state");
+        Assert.Equal(HttpStatusCode.Unauthorized, waiting.StatusCode);
+        Assert.Equal("Waiting", waiting.Headers.GetValues(WebServer.PairingHeader).Single());
+        Assert.True(pairing.Allow(pairing.Waiting!.Id));
+        Assert.Contains("Battery", await http.GetStringAsync("/api/state"));
+    }
+
+    [Fact]
+    public async Task Other_websites_cannot_ask_to_pair()
+    {
+        // Without asking the server first, a page elsewhere can only send types like this one.
+        pairing.Start();
+        var body = new StringContent($"{{\"code\":\"{pairing.Code!.Value}\",\"name\":\"x\"}}", null, "text/plain");
+        Assert.Equal(HttpStatusCode.UnsupportedMediaType, (await http.PostAsync("/api/pair", body)).StatusCode);
+        Assert.Null(pairing.Waiting);
+    }
+
+    [Fact]
     public async Task A_busy_port_is_reported()
     {
-        var second = new WebServer(settings, registry, new FrameStore(capturer, clock), pc, clock, () => news);
+        var second = new WebServer(settings, registry, new FrameStore(capturer, clock), pairing, pc, clock, () => news);
         await Assert.ThrowsAnyAsync<IOException>(() => second.StartAsync(server.Port));
     }
 }

@@ -148,3 +148,10 @@ Not yet checked: parking while Remote Desktop connects, disconnects or changes t
 The .NET runtime loads DLLs named in environment settings, such as `CORECLR_PROFILER_PATH` and `DOTNET_GCPath`. Any program can set those for the user, and scheduled tasks inherit them. Tested on 27 December 2026: a DLL named that way ran inside our helper, so an elevated copy would have given it administrator rights without a prompt. File permissions don't help.
 
 The helper is now compiled to native code, and the same two attacks fail. **Never run a normal .NET program elevated with the user's environment.**
+## 13. Real update and undo
+
+Tested on 27 December 2026 from GitHub releases, with nobody approving anything:
+
+- 0.9.0 updated to 0.9.1. The approved administrator app stayed approved.
+- A version made to hang on purpose was installed over 0.9.1. After the two-minute wait, 0.9.1 was put back, with all 366 files the same as before. The page was away for about three minutes.
+- Windows' Installed apps list kept showing the undone version. Fixed afterwards; the fix is tested only with a stand-in registry key.

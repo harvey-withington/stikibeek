@@ -111,6 +111,7 @@ sealed class TrayContext : ApplicationContext
             : settings.Paused ? (TrayState.Paused, Strings.Status_Paused)
             : settings.Apps.Count == 0 ? (TrayState.Attention, Strings.Status_NoApps)
             : PhoneText.NeedsAttention(services.Phone.Access) ? (TrayState.Attention, Strings.Status_Phone)
+            : settings.Phones.Count == 0 ? (TrayState.Attention, Strings.Status_NoPhones)
             : (TrayState.Working, string.Format(Strings.Status_Sharing, settings.Apps.Count));
         tray.Icon = icons[state];
         status.Text = text;

@@ -1,12 +1,16 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
+using Microsoft.Win32;
 
 namespace Stikibeek.Helper;
 
 /// <summary>The real thing. Runs as Windows itself, from a copy in the update folder, so the installer can replace the helper.</summary>
 /// <param name="app">The app's folder in Program Files.</param>
-sealed class UpdateActions(string app) : IUpdateActions, IDisposable
+/// <param name="hive">Tests use their own place.</param>
+sealed class UpdateActions(string app, RegistryKey hive) : IUpdateActions, IDisposable
 {
+    // Where Windows lists the app. The id is AppId in installer\Stikibeek.iss.
+    public const string InstalledApps = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{6E0B6E0C-52B6-4B0E-9C39-5B7C6D0F4A11}_is1";
     static readonly TimeSpan InstallLimit = TimeSpan.FromMinutes(5), StopLimit = TimeSpan.FromSeconds(10);
 
     readonly HttpClient http = Releases.NewClient();
@@ -45,7 +49,12 @@ sealed class UpdateActions(string app) : IUpdateActions, IDisposable
         Copy(app, Previous, skip: folder);
     }
 
-    public void Restore() => Copy(Previous, app, skip: null);
+    public void Restore()
+    {
+        Copy(Previous, app, skip: null);
+        using var listed = hive.OpenSubKey(InstalledApps, writable: true);
+        listed?.SetValue("DisplayVersion", $"{Installed}.0"); // The installer had put the new version there.
+    }
 
     static void Copy(string from, string to, string? skip)
     {

@@ -46,7 +46,7 @@ sealed class SettingsStore
         try
         {
             var loaded = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(file));
-            if (loaded is { Version: AppSettings.CurrentVersion, Apps: not null, Port: > 0 and < 65536 }) return loaded;
+            if (loaded is { Version: AppSettings.CurrentVersion, Apps: not null, Phones: not null, Port: > 0 and < 65536 }) return loaded;
         }
         catch (JsonException) { }
         WasDamaged = true;
