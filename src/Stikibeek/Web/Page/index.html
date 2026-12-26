@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{AppName}}</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-full.png">
+<link rel="stylesheet" href="/phone.css">
+<script type="module" src="/phone.js"></script>
+</head>
+<body>
+<h1><img src="/icon-192.png" alt="">{{AppName}}</h1>
+<p id="message" role="status"></p>
+<main id="cards"></main>
+<dialog id="viewer" aria-labelledby="viewer-title">
+  <header>
+    <div><div id="viewer-title" class="title"></div><div id="viewer-status" class="status"></div></div>
+    <button id="viewer-close" type="button">×</button>
+  </header>
+  <div id="viewer-stage"><img id="viewer-image" alt="" draggable="false"></div>
+</dialog>
+</body>
+</html>

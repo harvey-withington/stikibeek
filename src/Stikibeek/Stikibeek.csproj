@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- The Windows SDK version gives access to Windows.Graphics.Capture. -->
+    <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
+    <RootNamespace>Stikibeek</RootNamespace>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <!-- The user must never have to install or manage .NET. -->
+    <PublishSelfContained>true</PublishSelfContained>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <EnableDefaultContentItems>false</EnableDefaultContentItems>
+    <ApplicationIcon>Stikibeek.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <CoreCompileDependsOn>PrepareResources;$(CoreCompileDependsOn)</CoreCompileDependsOn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\Stikibeek.Helper\Protocol.cs;..\Stikibeek.Helper\WindowBitmap.cs;..\Stikibeek.Helper\WindowMover.cs;..\Stikibeek.Helper\AdminApps.cs;..\Stikibeek.Helper\ProcessPath.cs" LinkBase="Shared" />
+    <EmbeddedResource Include="Web\Page\*" LogicalName="page/%(Filename)%(Extension)" />
+    <EmbeddedResource Update="Text\Strings.resx">
+      <LogicalName>Stikibeek.Strings.resources</LogicalName>
+      <StronglyTypedFileName>$(IntermediateOutputPath)Strings.Designer.cs</StronglyTypedFileName>
+      <StronglyTypedLanguage>CSharp</StronglyTypedLanguage>
+      <StronglyTypedNamespace>Stikibeek</StronglyTypedNamespace>
+      <StronglyTypedClassName>Strings</StronglyTypedClassName>
+    </EmbeddedResource>
+    <PackageReference Include="QRCoder" Version="1.10.0" />
+    <InternalsVisibleTo Include="Stikibeek.Tests" />
+  </ItemGroup>
+</Project>

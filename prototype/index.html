@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Window Glance</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px system-ui, sans-serif; margin: 0 auto; padding: 12px; max-width: 1100px; }
+  h1 { font-size: 1.25rem; }
+  .card { border: 1px solid #8886; border-radius: 10px; margin: 0 0 14px; overflow: hidden; }
+  .head { padding: 10px 12px; }
+  .title { font-weight: 600; overflow-wrap: anywhere; }
+  .status { font-size: .85rem; opacity: .8; }
+  .bad .status { color: #d33; opacity: 1; font-weight: 600; }
+  .bad img { opacity: .4; }
+  .view { overflow: auto; }
+  img { display: block; width: 100%; cursor: zoom-in; }
+  img:not([src]) { display: none; }
+  .full img { width: auto; max-width: none; cursor: zoom-out; }
+  label { display: block; padding: 8px 0; overflow-wrap: anywhere; }
+  small { opacity: .7; }
+</style>
+</head>
+<body>
+<h1>Window Glance</h1>
+<details id="picker" hidden open>
+  <summary>Choose apps to show</summary>
+  <p><button id="refresh" type="button">Refresh list</button></p>
+  <div id="apps"></div>
+</details>
+<p id="message" role="status">Loading…</p>
+<main id="cards"></main>
+<script>
+const $ = id => document.getElementById(id);
+const cards = new Map();
+
+function makeCard(id) {
+  const root = document.createElement('section');
+  root.className = 'card';
+  root.innerHTML = '<div class="head"><div class="title"></div><div class="status"></div></div>' +
+                   '<div class="view"><img alt=""></div>';
+  const card = {
+    root, img: root.querySelector('img'), url: null, last: null,
+    title: root.querySelector('.title'), status: root.querySelector('.status')
+  };
+  // Tap to switch between fit-to-width and actual size.
+  card.img.onclick = () => root.classList.toggle('full');
+  cards.set(id, card);
+  $('cards').append(root);
+  return card;
+}
+
+function fail(card, reason) {
+  card.root.classList.add('bad');
+  card.status.textContent = reason +
+    (card.last ? ` – last picture ${card.last.toLocaleTimeString()}` : '');
+}
+
+async function updateFrame(win) {
+  const card = cards.get(win.id) || makeCard(win.id);
+  card.title.textContent = win.title;
+  card.img.alt = `${win.app}: ${win.title}`;
+  if (win.minimized) return fail(card, 'Minimized on the PC');
+  const res = await fetch(`/api/frame/${win.id}`, { cache: 'no-cache' });
+  if (!res.ok) return fail(card, (await res.text()) || 'No picture available');
+  const url = URL.createObjectURL(await res.blob());
+  card.img.src = url;
+  if (card.url) URL.revokeObjectURL(card.url);
+  card.url = url;
+  card.last = new Date();
+  card.root.classList.remove('bad');
+  card.status.textContent = `${win.app} · captured ${card.last.toLocaleTimeString()}`;
+}
+
+async function loadPicker() {
+  const res = await fetch('/api/apps', { cache: 'no-store' });
+  if (!res.ok) throw new Error(res.status);
+  const apps = await res.json();
+  $('apps').replaceChildren(...apps.map(a => {
+    const label = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = a.selected;
+    box.onchange = async () => {
+      const res = await fetch('/api/apps', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: a.name, selected: box.checked })
+      });
+      if (!res.ok) box.checked = !box.checked;
+    };
+    const detail = document.createElement('small');
+    detail.textContent = ' ' + (a.titles.join(' | ') || 'no open window');
+    label.append(box, ' ' + a.name, detail);
+    return label;
+  }));
+}
+$('refresh').onclick = () => loadPicker().catch(() => {
+  $('message').textContent = 'Couldn’t refresh the app list.';
+});
+
+let pickerLoaded = false;
+async function tick() {
+  if (!document.hidden) {
+    try {
+      const res = await fetch('/api/state', { cache: 'no-store' });
+      if (!res.ok) throw new Error(res.status);
+      const state = await res.json();
+      if (state.local && !pickerLoaded) {
+        $('picker').hidden = false;
+        await loadPicker();
+        pickerLoaded = true;
+      }
+      const ids = new Set(state.windows.map(w => w.id));
+      for (const [id, card] of cards) if (!ids.has(id)) {
+        if (card.url) URL.revokeObjectURL(card.url);
+        card.root.remove();
+        cards.delete(id);
+      }
+      for (const w of state.windows) await updateFrame(w);
+      $('message').textContent = state.notRunning.length
+        ? 'No open window: ' + state.notRunning.join(', ')
+        : state.windows.length ? '' : 'No apps chosen. Open http://localhost:8787 on the PC to choose some.';
+    } catch {
+      $('message').textContent = 'Can’t reach the PC. Retrying…';
+      for (const card of cards.values()) fail(card, 'Not updating');
+    }
+  }
+  setTimeout(tick, 2000);
+}
+tick();
+</script>
+</body>
+</html>

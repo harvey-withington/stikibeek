@@ -1,0 +1,189 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Text.Json;
+
+namespace Stikibeek.Tests;
+
+public sealed class WebServerTests : IAsyncLifetime
+{
+    readonly TempFolder folder = new();
+    readonly FakeWindows windows = new();
+    readonly FakeCapturer capturer = new();
+    readonly FakePc pc = new();
+    readonly ManualClock clock = new();
+    readonly HttpClient http = new();
+    readonly SettingsStore settings;
+    readonly AppRegistry registry;
+    readonly WebServer server;
+
+    public WebServerTests()
+    {
+        settings = new SettingsStore(folder.Path);
+        registry = new AppRegistry(settings, windows);
+        server = new WebServer(settings, registry, new FrameStore(capturer, clock), pc, clock);
+        windows.Open.AddRange([
+            FakeWindows.Window(1, @"C:\Apps\Ups.exe", "Battery"), FakeWindows.Window(2, @"C:\Apps\Bank.exe", "Private")]);
+        registry.Register(windows.Open[0]);
+    }
+
+    public async Task InitializeAsync()
+    {
+        await server.StartAsync(0);
+        http.BaseAddress = new Uri($"http://127.0.0.1:{server.Port}");
+    }
+
+    public async Task DisposeAsync()
+    {
+        http.Dispose();
+        await server.StopAsync();
+        folder.Dispose();
+    }
+
+    [Fact]
+    public async Task Only_shared_windows_are_listed_or_shown()
+    {
+        var state = await http.GetStringAsync("/api/state");
+        Assert.Contains("Battery", state);
+        Assert.DoesNotContain("Private", state);
+        Assert.DoesNotContain("Bank", state);
+        Assert.Equal(HttpStatusCode.OK, (await http.GetAsync("/api/frame/1")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/api/frame/2")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Unsharing_and_pausing_take_effect_at_once()
+    {
+        Assert.Equal(HttpStatusCode.OK, (await http.GetAsync("/api/frame/1")).StatusCode);
+        settings.Update(s => s with { Paused = true });
+        Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/api/frame/1")).StatusCode);
+        Assert.DoesNotContain("Battery", await http.GetStringAsync("/api/state"));
+
+        settings.Update(s => s with { Paused = false });
+        registry.Unregister(settings.Current.Apps[0].Id);
+        Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/api/frame/1")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("evil.example", HttpStatusCode.Forbidden)]
+    [InlineData("ts.net.evil.example", HttpStatusCode.Forbidden)]
+    [InlineData("pc.tail1234.ts.net", HttpStatusCode.OK)]
+    [InlineData("localhost", HttpStatusCode.OK)]
+    public async Task Unexpected_host_names_are_refused(string host, HttpStatusCode expected)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/state") { Headers = { Host = host } };
+        Assert.Equal(expected, (await http.SendAsync(request)).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/api/state")]
+    [InlineData("/api/frame/1")]
+    [InlineData("/api/apps")]
+    public async Task Nothing_can_be_changed_over_the_web(string path)
+    {
+        foreach (var method in new[] { HttpMethod.Post, HttpMethod.Put, HttpMethod.Delete, HttpMethod.Patch })
+        {
+            var response = await http.SendAsync(new HttpRequestMessage(method, path));
+            Assert.Contains(response.StatusCode, new[] { HttpStatusCode.MethodNotAllowed, HttpStatusCode.NotFound });
+        }
+    }
+
+    [Fact]
+    public async Task Listens_on_loopback_only()
+    {
+        var others = (await Dns.GetHostAddressesAsync(Dns.GetHostName(), AddressFamily.InterNetwork))
+            .Where(a => !IPAddress.IsLoopback(a));
+        foreach (var address in others)
+        {
+            using var client = new TcpClient();
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            var error = await Record.ExceptionAsync(async () => await client.ConnectAsync(address, server.Port, limit.Token));
+            Assert.NotNull(error);
+        }
+    }
+
+    [Fact]
+    public async Task An_unchanged_picture_is_not_sent_again()
+    {
+        var first = await http.GetAsync("/api/frame/1");
+        var tag = first.Headers.GetValues("X-Stikibeek-Tag").Single();
+        clock.Now += TimeSpan.FromSeconds(4);
+        var again = await http.GetAsync($"/api/frame/1?known={tag}");
+        Assert.Equal(HttpStatusCode.NoContent, again.StatusCode);
+        Assert.Equal("0", again.Headers.GetValues("X-Stikibeek-Captured-Ago").Single());
+        Assert.False(again.Headers.Contains("X-Stikibeek-Changed-Ago"));
+    }
+
+    [Fact]
+    public async Task An_old_picture_says_so()
+    {
+        await http.GetAsync("/api/frame/1");
+        capturer.Next = new CaptureResult(CaptureStatus.Minimized);
+        clock.Now += TimeSpan.FromSeconds(90);
+        var response = await http.GetAsync("/api/frame/1");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("Minimized", response.Headers.GetValues("X-Stikibeek-Status").Single());
+        Assert.Equal("90", response.Headers.GetValues("X-Stikibeek-Captured-Ago").Single());
+    }
+
+    [Fact]
+    public async Task A_still_picture_is_doubted_only_when_the_pc_has_no_screen()
+    {
+        Assert.False((await http.GetAsync("/api/frame/1")).Headers.Contains("X-Stikibeek-May-Be-Frozen"));
+        pc.Disconnected = true;
+        Assert.True((await http.GetAsync("/api/frame/1")).Headers.Contains("X-Stikibeek-May-Be-Frozen"));
+        capturer.Next = FakeCapturer.Picture(2);
+        clock.Now += TimeSpan.FromSeconds(5);
+        Assert.False((await http.GetAsync("/api/frame/1")).Headers.Contains("X-Stikibeek-May-Be-Frozen"));
+    }
+
+    [Fact]
+    public async Task The_page_and_its_words_are_served()
+    {
+        Assert.Contains($"<title>{Strings.AppName}</title>", await http.GetStringAsync("/"));
+        Assert.Equal("text/javascript", (await http.GetAsync("/phone.js")).Content.Headers.ContentType?.MediaType);
+        var words = JsonSerializer.Deserialize<Dictionary<string, string>>(await http.GetStringAsync("/strings.json"))!;
+        Assert.Contains("captured", words);
+        Assert.DoesNotContain("Settings_Title", words);
+    }
+
+    [Fact]
+    public async Task The_phone_uses_the_chosen_name_and_interval()
+    {
+        async Task<(string? Name, int Seconds)[]> Windows()
+        {
+            using var state = JsonDocument.Parse(await http.GetStringAsync("/api/state"));
+            return [.. state.RootElement.GetProperty("windows").EnumerateArray()
+                .Select(w => (w.GetProperty("name").GetString(), w.GetProperty("seconds").GetInt32()))];
+        }
+        Assert.Equal([("Battery", 2)], await Windows());
+
+        registry.Change(settings.Current.Apps[0].Id, a => a with { PhoneName = "Home UPS", Seconds = 30 });
+        Assert.Equal([("Home UPS", 30)], await Windows());
+
+        windows.Open.Add(FakeWindows.Window(3, @"C:\Apps\Ups.exe", "Events"));
+        Assert.Equal([("Home UPS: Battery", 30), ("Home UPS: Events", 30)], await Windows());
+
+        windows.Open.Clear();
+        Assert.Contains("\"notRunning\":[\"Home UPS\"]", await http.GetStringAsync("/api/state"));
+    }
+
+    [Fact]
+    public async Task The_page_can_be_added_to_the_home_screen()
+    {
+        using var manifest = JsonDocument.Parse(await http.GetStringAsync("/manifest.webmanifest"));
+        Assert.Equal(Strings.AppName, manifest.RootElement.GetProperty("name").GetString());
+        foreach (var icon in manifest.RootElement.GetProperty("icons").EnumerateArray())
+        {
+            using var picture = System.Drawing.Image.FromStream(await http.GetStreamAsync(icon.GetProperty("src").GetString()));
+            Assert.Equal(icon.GetProperty("sizes").GetString(), $"{picture.Width}x{picture.Height}");
+        }
+    }
+
+    [Fact]
+    public async Task A_busy_port_is_reported()
+    {
+        var second = new WebServer(settings, registry, new FrameStore(capturer, clock), pc, clock);
+        await Assert.ThrowsAnyAsync<IOException>(() => second.StartAsync(server.Port));
+    }
+}
