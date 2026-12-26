@@ -192,7 +192,7 @@ public sealed class UpdateServiceTests : IDisposable
         updates = new UpdateService(settings, folder.Path, clock, _ =>
         {
             asked++;
-            return offline ? throw new HttpRequestException() : Task.FromResult(newest);
+            return offline ? throw new HttpRequestException() : Task.FromResult<Release?>(newest);
         }, () => { started++; return true; }, () => busy);
     }
 
