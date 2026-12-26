@@ -292,6 +292,15 @@ See `DECISIONS.md`, section 5, for the design and its main risk.
 
 **Done when:** an installed copy has updated itself from a real release, and has undone a deliberately broken one.
 
+### Phase 6: Pairing (planned, before 1.0)
+
+- Only phones the user has allowed can open the page's data and pictures
+- Permissions per phone, view-only by default, so control can be added later without pairing again
+
+See `DECISIONS.md`, section 6.
+
+**Done when:** an unpaired device sees no app names or pictures, and removing a phone shuts it out at once.
+
 ### Later ideas
 
 - Crop to part of a window, such as only the gauges
