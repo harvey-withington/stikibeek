@@ -11,7 +11,7 @@ sealed class PhonePage : UserControl
     readonly Label warning = PageParts.Words(warning: true);
     readonly Label failure = PageParts.Words(warning: true);
     readonly Button setUp, approve, openTailscale, download, copy;
-    readonly TextBox address = new() { ReadOnly = true, Width = 360, Margin = Theme.Gap, Anchor = AnchorStyles.None };
+    readonly TextBox address = new() { ReadOnly = true, Width = 360 };
     readonly System.Windows.Forms.Timer timer = new() { Interval = RefreshMilliseconds };
     readonly CancellationTokenSource closing = new();
     Uri? approval;
@@ -35,7 +35,7 @@ sealed class PhonePage : UserControl
             failure.Text = services.CopyAddress() ? "" : Strings.Access_CantCopy);
 
         Controls.Add(PageParts.Column(status, warning, failure, PageParts.Row(setUp, approve, openTailscale, download),
-            PageParts.Row(address, copy), new PairingPanel(services)));
+            PageParts.Row(new TextFrame(address) { Margin = Theme.Gap, Anchor = AnchorStyles.None }, copy), new PairingPanel(services)));
 
         services.Phone.Changed += OnChanged;
         timer.Tick += async (_, _) => { if (Visible) await RefreshAsync(checkAddress: false); };

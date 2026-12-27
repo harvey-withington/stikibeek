@@ -10,7 +10,7 @@ sealed class AppChoices : TableLayoutPanel
 
     readonly ComboBox whenMinimized = PageParts.List();
     readonly ComboBox interval = PageParts.List();
-    readonly TextBox phoneName = new() { Width = Theme.ChoiceWidth, Anchor = AnchorStyles.Left };
+    readonly TextBox phoneName = new() { Width = Theme.ChoiceWidth };
     readonly TableLayoutPanel grid = new() { AutoSize = true, ColumnCount = 2, Margin = Padding.Empty };
     readonly Label note = PageParts.Words();
     readonly Button approve;
@@ -32,7 +32,8 @@ sealed class AppChoices : TableLayoutPanel
         interval.Items.AddRange([.. Intervals.Select(s => string.Format(Strings.Row_Interval_Seconds, s))]);
         approve = PageParts.Action(Strings.Row_Approve, (_, _) => ApproveClicked?.Invoke());
         Add(Strings.Row_WhenMinimized, whenMinimized);
-        Add(Strings.Row_PhoneName, phoneName);
+        phoneName.AccessibleName = Strings.Row_PhoneName;
+        Add(Strings.Row_PhoneName, new TextFrame(phoneName) { Anchor = AnchorStyles.Left });
         Add(Strings.Row_Interval, interval);
         // Outside the grid, because their width would squeeze its columns.
         Controls.AddRange([grid, note, approve]);

@@ -10,7 +10,7 @@ sealed class DiagnosticsPage : UserControl
     readonly Services services;
     readonly TextBox report = new()
     {
-        Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical,
+        Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical,
         AccessibleName = Strings.Tab_Diagnostics, Text = Strings.Diag_Loading
     };
     readonly Label problem = PageParts.Words(warning: true);
@@ -24,7 +24,7 @@ sealed class DiagnosticsPage : UserControl
         Dock = DockStyle.Fill;
         var top = PageParts.Column(PageParts.Words(Strings.Diag_Intro), problem,
             PageParts.Action(Strings.Diag_Copy, (_, _) => CopyReport()));
-        Controls.AddRange([report, top]);
+        Controls.AddRange([new TextFrame(report) { Dock = DockStyle.Fill }, top]);
         timer.Tick += async (_, _) => await RefreshAsync();
         Load += async (_, _) => { timer.Start(); await RefreshAsync(); };
     }

@@ -26,6 +26,7 @@ static class Theme
     /// <summary>These follow Windows' light or dark mode.</summary>
     public static Color Accent => Application.IsDarkModeEnabled ? BrightGreen : Working;
     public static Color Quiet => Mix(SystemColors.ControlText, SystemColors.Control, 0.68);
+    public static Color Border => Mix(SystemColors.ControlText, SystemColors.Control, 0.35);
     public static Color NavBack => Mix(SystemColors.ControlText, SystemColors.Control, 0.04);
     public static Color NavHover => Mix(SystemColors.ControlText, SystemColors.Control, 0.09);
     public static Color NavSelected => Mix(SystemColors.ControlText, SystemColors.Control, 0.15);
@@ -34,6 +35,7 @@ static class Theme
     public const float CodeScale = 1.8f;
     public static readonly Padding Gap = new(8);
     public static readonly Padding ButtonPadding = new(8, 2, 8, 2);
+    public static readonly Padding TextEdge = new(5, 4, 5, 4);
     public static readonly Padding HeadingGap = new(8, 20, 8, 4);
     /// <summary>Lines up with the words of the tick box above.</summary>
     public static readonly Padding DetailGap = new(26, 0, 8, 12);
