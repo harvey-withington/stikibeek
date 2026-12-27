@@ -1,10 +1,15 @@
 namespace Stikibeek;
 
-/// <summary>The settings window: which apps, how the phone connects, general choices, and diagnostics.</summary>
+/// <summary>The settings window: a sidebar with the pages, and the chosen page next to it.</summary>
 sealed class SettingsForm : Form
 {
     readonly Services services;
-    readonly TabPage phoneTab;
+    readonly NavItem general = new(Strings.Tab_General, "\uE713");
+    readonly NavItem apps = new(Strings.Tab_Apps, "\uE71D");
+    readonly NavItem phone = new(Strings.Tab_Phone, "\uE8EA", Strings.Tab_PhoneAttention);
+    readonly NavItem diagnostics = new(Strings.Tab_Diagnostics, "\uE9D9");
+    readonly Label title = new() { AutoSize = true, Dock = DockStyle.Top, UseMnemonic = false, Padding = Theme.Gap };
+    readonly Panel content = new() { Dock = DockStyle.Fill, Padding = Theme.PageEdge };
 
     public SettingsForm(Services services)
     {
@@ -15,18 +20,45 @@ sealed class SettingsForm : Form
         AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = Theme.Window;
         MinimumSize = Theme.SmallestWindow;
+        title.Font = new Font(Font.FontFamily, Font.Size * Theme.TitleScale, FontStyle.Bold);
 
-        var general = new GeneralPage(services);
-        phoneTab = Tab(Strings.Tab_Phone, new PhonePage(services));
-        var tabs = new TabControl { Dock = DockStyle.Fill };
-        tabs.TabPages.AddRange([Tab(Strings.Tab_Apps, new AppsPage(services)), phoneTab,
-            Tab(Strings.Tab_General, general), Tab(Strings.Tab_Diagnostics, new DiagnosticsPage(services))]);
-        Controls.Add(tabs);
+        var generalPage = new GeneralPage(services);
+        AddPage(general, generalPage);
+        AddPage(apps, new AppsPage(services));
+        AddPage(phone, new PhonePage(services));
+        AddPage(diagnostics, new DiagnosticsPage(services));
+        content.Controls.Add(title);
+        var sidebar = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Left, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true,
+            BackColor = Theme.NavBack, Padding = Theme.NavEdge
+        };
+        sidebar.Controls.AddRange([general, apps, phone, diagnostics]);
+        Controls.AddRange([content, sidebar]);
         ResumeLayout(performLayout: true); // Scales everything above for the display.
 
-        Activated += (_, _) => general.Describe();
-        services.Phone.Changed += OnPhoneChanged;
-        MarkPhoneTab();
+        Activated += (_, _) => generalPage.Describe();
+        services.Phone.Changed += OnChanged;
+        services.Settings.Changed += OnChanged;
+        MarkPhone();
+        FirstPage().Checked = true;
+    }
+
+    /// <summary>Whatever still needs setting up, or else the first page.</summary>
+    NavItem FirstPage() => services.Settings.Current.Apps.Count == 0 ? apps : PhoneNeedsAttention ? phone : general;
+
+    bool PhoneNeedsAttention =>
+        PhoneText.NeedsAttention(services.Phone.Access) || services.Settings.Current.Phones.Count == 0;
+
+    void AddPage(NavItem item, Control page)
+    {
+        page.Visible = false;
+        content.Controls.Add(page);
+        item.CheckedChanged += (_, _) =>
+        {
+            page.Visible = item.Checked;
+            if (item.Checked) title.Text = item.Text;
+        };
     }
 
     protected override void OnLoad(EventArgs e)
@@ -39,24 +71,20 @@ sealed class SettingsForm : Form
         Location = new Point(room.X + (room.Width - Width) / 2, room.Y + (room.Height - Height) / 2);
     }
 
-    static TabPage Tab(string title, Control page)
+    void OnChanged()
     {
-        var tab = new TabPage(title);
-        tab.Controls.Add(page);
-        return tab;
+        if (IsHandleCreated && !IsDisposed) BeginInvoke(MarkPhone);
     }
 
-    void OnPhoneChanged()
-    {
-        if (IsHandleCreated && !IsDisposed) BeginInvoke(MarkPhoneTab);
-    }
-
-    void MarkPhoneTab() => phoneTab.Text =
-        PhoneText.NeedsAttention(services.Phone.Access) ? Strings.Tab_PhoneAttention : Strings.Tab_Phone;
+    void MarkPhone() => phone.MarkAttention(PhoneNeedsAttention);
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) services.Phone.Changed -= OnPhoneChanged;
+        if (disposing)
+        {
+            services.Phone.Changed -= OnChanged;
+            services.Settings.Changed -= OnChanged;
+        }
         base.Dispose(disposing);
     }
 }

@@ -1,3 +1,5 @@
+using Stikibeek.Helper;
+
 namespace Stikibeek;
 
 /// <summary>The tray icon, its menu, and the lifetime of the app.</summary>
@@ -84,9 +86,24 @@ sealed class TrayContext : ApplicationContext
         bringBack.Text = bringBack.Enabled ? Strings.Menu_BringBack : Strings.Menu_NothingMoved;
     }
 
+    /// <summary>Once per update, because the app restarts out of sight.</summary>
+    void TellHowUpdateWent()
+    {
+        var news = services.Updates.News;
+        if (news.Running || news.Last.Version is not { } version) return;
+        var result = $"{news.Last.Step} {version}";
+        if (result == services.Settings.Current.ToldUpdate) return;
+        try { services.Settings.Update(s => s with { ToldUpdate = result }); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return; }
+        if (news.Last.Step == UpdateStep.Installed && version == news.Current)
+            tray.ShowBalloonTip(0, Strings.AppName, string.Format(Strings.Update_Done, version), ToolTipIcon.Info);
+        else if (UpdateText.Problem(news) is { Length: > 0 } problem) Warn(problem);
+    }
+
     /// <summary>Once per version. Settings and the phone keep showing it.</summary>
     void TellAboutUpdate()
     {
+        TellHowUpdateWent();
         if (services.Updates.News.Newer?.Version is not { } version || version == toldAbout) return;
         toldAbout = version;
         if (services.Settings.Current.Updates == UpdateChoice.Tell)

@@ -190,7 +190,7 @@ public sealed class UpdateServiceTests : IDisposable
     readonly SettingsStore settings;
     readonly UpdateService updates;
     Release? newest = new(new Version(99, 0, 0), new("https://x/"), new("https://x/"), new("https://x/"));
-    bool busy, offline;
+    bool busy, offline, starts = true;
     int asked, started;
 
     public UpdateServiceTests()
@@ -200,7 +200,7 @@ public sealed class UpdateServiceTests : IDisposable
         {
             asked++;
             return offline ? throw new HttpRequestException() : Task.FromResult<Release?>(newest);
-        }, () => { started++; return true; }, () => busy);
+        }, () => { started++; return starts; }, () => busy, installed: true);
     }
 
     public void Dispose() => folder.Dispose();
@@ -261,6 +261,79 @@ public sealed class UpdateServiceTests : IDisposable
         clock.Now += TimeSpan.FromHours(6);
         await Round();
         Assert.Equal(1, started);
+    }
+
+    async Task Until(Func<UpdateNews, bool> wanted)
+    {
+        for (var i = 0; i < 100 && !wanted(updates.News); i++) await Task.Delay(50);
+        Assert.True(wanted(updates.News), updates.News.ToString());
+    }
+
+    [Fact]
+    public async Task An_update_shows_as_running_even_after_one_that_failed()
+    {
+        var version = new Version(99, 0, 0);
+        new UpdateStatus(UpdateStep.WentBack, version).Write(folder.Path);
+        await Round();
+        Assert.NotEqual("", UpdateText.Problem(updates.News));
+
+        updates.Install();
+        updates.Install(); // An impatient second click.
+        Assert.Equal(1, started);
+        await Round();
+        Assert.True(updates.News.Running);
+        Assert.Equal("", UpdateText.Problem(updates.News));
+
+        new UpdateStatus(UpdateStep.Downloading, version).Write(folder.Path);
+        await Until(n => n.Last.Step == UpdateStep.Downloading);
+        Assert.Contains("99.0.0", UpdateText.Describe(updates.News, installed: true));
+        new UpdateStatus(UpdateStep.WentBack, version).Write(folder.Path); // The same result as last time.
+        await Until(n => !n.Running);
+        Assert.NotEqual("", UpdateText.Problem(updates.News));
+    }
+
+    [Fact]
+    public void An_update_that_cannot_start_says_so()
+    {
+        starts = false;
+        updates.Install();
+        Assert.False(updates.News.Running);
+        Assert.Equal(Strings.Update_CantStart, UpdateText.Problem(updates.News));
+    }
+
+    [Fact]
+    public async Task The_new_version_waits_for_the_updater_to_finish()
+    {
+        clock.Now = DateTimeOffset.UtcNow;
+        new UpdateStatus(UpdateStep.Installing, new Version(1, 0, 0)).Write(folder.Path);
+        await Round();
+        using var closing = new CancellationTokenSource();
+        var running = updates.RunAsync(closing.Token);
+        Assert.True(updates.News.Running);
+        new UpdateStatus(UpdateStep.Installed, new Version(1, 0, 0)).Write(folder.Path);
+        await Until(n => !n.Running && n.Last.Step == UpdateStep.Installed);
+        closing.Cancel();
+        await running;
+    }
+
+    [Fact]
+    public async Task An_update_cut_short_long_ago_is_not_running()
+    {
+        clock.Now = DateTimeOffset.UtcNow.AddHours(1);
+        new UpdateStatus(UpdateStep.Installing, new Version(1, 0, 0)).Write(folder.Path);
+        await Round();
+        using var closing = new CancellationTokenSource();
+        var running = updates.RunAsync(closing.Token);
+        Assert.False(updates.News.Running);
+        closing.Cancel();
+        await running;
+    }
+
+    [Fact]
+    public void Versions_before_1_0_are_called_beta()
+    {
+        Assert.Equal("0.9.4 beta", UpdateText.Name(new Version(0, 9, 4)));
+        Assert.Equal("1.0.0", UpdateText.Name(new Version(1, 0, 0)));
     }
 
     [Fact]

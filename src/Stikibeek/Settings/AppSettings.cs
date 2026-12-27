@@ -39,6 +39,8 @@ sealed record AppSettings
     /// <summary>Starting with Windows is turned on once. After that the choice is the user's.</summary>
     public bool StartupOffered { get; init; }
     public UpdateChoice Updates { get; init; }
+    /// <summary>The latest update result the user was told about, so they are told once.</summary>
+    public string? ToldUpdate { get; init; }
     public ServeEntry? Serve { get; init; }
     public IReadOnlyList<RegisteredApp> Apps { get; init; } = [];
     public IReadOnlyList<PairedPhone> Phones { get; init; } = [];

@@ -12,7 +12,7 @@
   <data name="Status_NoApps"><value>No apps chosen yet</value></data>
   <data name="Status_Sharing"><value>Apps shared: {0}</value></data>
   <data name="Settings_Title"><value>{0} settings</value></data>
-  <data name="Settings_Intro"><value>Tick the apps you want to see on your phone. Everyone your Tailscale network allows to reach this PC can see them.</value></data>
+  <data name="Settings_Intro"><value>Tick the apps you want to see on your phone. Only phones you have paired can see them.</value></data>
   <data name="Row_Share"><value>Share {0}</value></data>
   <data name="Row_Untitled"><value>(untitled window)</value></data>
   <data name="Row_NotRunning"><value>Not running, or no open window</value></data>
@@ -104,7 +104,6 @@ You can also run this yourself: {1}</value></data>
   <data name="Update_Available"><value>Version {0} is available. Updating takes about a minute, and the app starts again by itself.</value></data>
   <data name="Update_CheckFailed"><value>GitHub could not be reached, so it isn't known whether there is a newer version.</value></data>
   <data name="Update_NotInstalled"><value>Only the installed app can update itself. Run the installer to get it.</value></data>
-  <data name="Update_Busy"><value>Updating. This window closes when the new version is ready to install.</value></data>
   <data name="Update_CantStart"><value>The updater could not be started. Install the new version yourself from its page.</value></data>
   <data name="Update_WentBack"><value>Version {0} was installed but didn't work, so the previous version was put back.</value></data>
   <data name="Update_Failed"><value>Version {0} could not be downloaded safely, so nothing was changed.</value></data>
@@ -187,4 +186,12 @@ You can also run this yourself: {1}</value></data>
   <data name="Phone_pair_iPad"><value>iPad</value></data>
   <data name="Phone_pair_Android"><value>Android phone</value></data>
   <data name="Phone_pair_other"><value>Browser</value></data>
+  <data name="Update_Heading"><value>Updates</value></data>
+  <data name="Update_Beta"><value>{0} beta</value></data>
+  <data name="Update_Running"><value>Updating</value></data>
+  <data name="Update_Starting"><value>Starting the update…</value></data>
+  <data name="Update_Downloading"><value>Downloading version {0}…</value></data>
+  <data name="Update_Installing"><value>Installing version {0}. This window closes by itself, and the app is back in about a minute.</value></data>
+  <data name="Update_Done"><value>Updated to version {0}.</value></data>
+  <data name="Pairing_Heading"><value>Paired phones</value></data>
 </root>

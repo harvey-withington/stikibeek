@@ -29,4 +29,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME publish/Stikibeek-Setup.exe publish/SHA256SUMS.txt --verify-tag --generate-notes
+        run: |
+          # Not marked as a pre-release, because installed copies ignore those.
+          $title = $env:GITHUB_REF_NAME + ($env:GITHUB_REF_NAME.StartsWith('v0.') ? ' (beta)' : '')
+          gh release create $env:GITHUB_REF_NAME publish/Stikibeek-Setup.exe publish/SHA256SUMS.txt --verify-tag --generate-notes --title $title

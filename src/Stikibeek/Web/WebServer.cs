@@ -149,7 +149,7 @@ sealed class WebServer(SettingsStore settings, AppRegistry registry, FrameStore 
 
     IResult State()
     {
-        var version = news().Current.ToString();
+        var version = UpdateText.Name(news().Current);
         var newer = news().Newer?.Version.ToString();
         if (settings.Current.Paused) return Results.Json(new { paused = true, version, newer });
         var open = registry.SharedWithApps();

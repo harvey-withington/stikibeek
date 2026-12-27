@@ -285,13 +285,13 @@ Unsigned installers trigger a Windows SmartScreen warning. Code signing is a sep
 - Checks GitHub releases shortly after starting, then every 6 hours. Settings: just tell me (default), install automatically, or don't check
 - A task that only administrators can change downloads, checks and installs the new version, and puts the old one back if the new one doesn't work
 - The phone shows the version and any newer one
-- Pushing a tag such as `v1.0.0` tests, builds and publishes a release
+- Pushing a tag such as `v0.9.4` tests, builds and publishes a release
 
 See `DECISIONS.md`, section 5, for the design and its main risk.
 
 **Done when:** an installed copy has updated itself from a real release, and has undone a deliberately broken one.
 
-### Phase 6: Pairing (built; not yet tried on a real phone)
+### Phase 6: Pairing (done)
 
 - Only phones the user has allowed can open the page's data and pictures
 - Permissions per phone, view-only by default, so control can be added later without pairing again
@@ -299,6 +299,10 @@ See `DECISIONS.md`, section 5, for the design and its main risk.
 See `DECISIONS.md`, section 6.
 
 **Done when:** an unpaired device sees no app names or pictures, and removing a phone shuts it out at once.
+
+### Beta
+
+Versions stay below 1.0, and say beta, until the user decides it is finished. Polishing the settings window comes first. It has a sidebar with General first, and shows how an update is going.
 
 ### Later ideas
 

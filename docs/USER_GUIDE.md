@@ -2,6 +2,8 @@
 
 Have a nosy at your PC's app windows from your phone. View only: nothing on the PC can be clicked or changed from the phone.
 
+This is a beta: expect rough edges and changes.
+
 ## What you need
 
 - A Windows 11 PC that stays on, with you signed in. Locking it is fine, and so is closing Remote Desktop.
@@ -10,8 +12,8 @@ Have a nosy at your PC's app windows from your phone. View only: nothing on the 
 ## Set up
 
 1. Run `Stikibeek-Setup.exe` and approve the administrator prompt. Windows may first warn about an unknown publisher, because the installer isn't signed. Choose **More info**, then **Run anyway**.
-2. In Settings, on the **Apps** tab, tick the apps you want to see.
-3. On the **Phone** tab, choose **Set up** if it isn't greyed out.
+2. In Settings, under **Apps**, tick the apps you want to see.
+3. Under **Phone**, choose **Set up** if it isn't greyed out.
 4. Choose **Pair a phone** and scan the code with your phone. Tap **Pair** on the phone, then choose **Allow** on the PC.
 5. On the phone, open the browser menu and choose **Add to home screen**. It then opens like an app. If it asks to be paired again, as an iPhone may, choose **Pair a phone** once more and type the code.
 
@@ -44,26 +46,26 @@ STIKIBEEK looks for new versions on GitHub. Choose what happens in Settings, und
 | **Install automatically** | Installs it once nobody has looked for 10 minutes |
 | **Don't check** | Never contacts GitHub, unless you choose **Check now** |
 
-Updating takes about a minute and needs no administrator prompt. If the new version doesn't work, the old one is put back.
+Settings shows how the update is going, and closes when the new version is installed. The app is back in about a minute and says so. No administrator prompt is needed. If the new version doesn't work, the old one is put back.
 
 ## If something is wrong
 
 | What you see | What to do |
 |---|---|
 | Can't reach the PC | Check that the PC is on and you are signed in, and that Tailscale is connected on both |
-| The phone says it isn't paired | On the **Phone** tab, choose **Pair a phone**. Codes work once and last five minutes |
-| Phone tab says "needs attention" | Open it. It says what is wrong and offers a fix |
+| The phone says it isn't paired | Under **Phone**, choose **Pair a phone**. Codes work once and last five minutes |
+| **Phone** has an orange dot | Open it. It says what is wrong and offers a fix |
 | Minimized on the PC | Open the window, or change **When minimized** for that app |
 | This app blocks screen capture | Look for a screen security setting in that app. STIKIBEEK doesn't get around it |
 | A window seems lost | Right-click the tray icon and choose **Bring windows back** |
 
-The **Diagnostics** tab shows how each app is captured. **Copy report** leaves out titles, pictures and your address.
+The **Diagnostics** page shows how each app is captured. **Copy report** leaves out titles, pictures and your address.
 
 ## Privacy
 
 - Pictures stay in the PC's memory. They are never saved or sent anywhere except to your phone.
 - Only phones you have paired can see the apps you share. Nothing is published to the internet.
-- Lost a phone? Choose **Remove** next to it on the **Phone** tab. It is shut out at once.
+- Lost a phone? Choose **Remove** next to it under **Phone**. It is shut out at once.
 - **Pause sharing** in the tray menu stops everything at once.
 
 ## Uninstall

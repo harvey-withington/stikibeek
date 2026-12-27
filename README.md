@@ -6,6 +6,8 @@ To install and use it, see the [user guide](docs/USER_GUIDE.md).
 
 ## Status
 
+**This is a beta.** It works, but expect rough edges and changes. Versions stay below 1.0 until it is ready for general use.
+
 - **`prototype/`**: working proof of concept with a browser-based app picker and manual Tailscale setup.
 - **`spikes/`**: throwaway Phase 0 tests. Results are in [findings](docs/FINDINGS.md), and the reasons for the tech stack are in [decisions](docs/DECISIONS.md).
 - **`src/Stikibeek/`**: the tray app. All six phases of the [project plan](docs/PROJECT_PLAN.md) are built. The plan lists what still needs trying on a real PC.
@@ -23,7 +25,7 @@ pwsh tools/publish.ps1    # Creates publish\Stikibeek-Setup.exe
 
 ## Release a version
 
-Push a tag such as `v1.0.0`. GitHub then runs the tests, builds the installer and publishes it with its checksum. Installed copies offer it within about six hours.
+Push a tag such as `v0.9.4`. Versions below 1.0 are called beta in the app and on GitHub. GitHub then runs the tests, builds the installer and publishes it with its checksum. Installed copies offer it within about six hours.
 
 ## Run the prototype
 

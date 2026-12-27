@@ -1,5 +1,3 @@
-using Stikibeek.Helper;
-
 namespace Stikibeek;
 
 /// <summary>What to do about new releases, whether there is one, and how the last update went.</summary>
@@ -9,9 +7,10 @@ sealed class UpdatesPanel : SectionPanel
     readonly ComboBox choice = PageParts.List();
     readonly Label status = PageParts.Words();
     readonly Label problem = PageParts.Words(warning: true);
+    readonly BusyBar progress = new() { AccessibleName = Strings.Update_Running };
     readonly Button check, install, whatsNew;
     readonly CancellationTokenSource closing = new();
-    bool updating, starting;
+    bool updating;
 
     public UpdatesPanel(Services services)
     {
@@ -20,15 +19,19 @@ sealed class UpdatesPanel : SectionPanel
         choice.Items.AddRange([Strings.Update_Choice_Tell, Strings.Update_Choice_Automatic, Strings.Update_Choice_Off]);
         choice.AccessibleName = Strings.Update_Choice;
         check = PageParts.Action(Strings.Update_Check, async (_, _) => await CheckAsync());
-        install = PageParts.Action(Strings.Update_Install, async (_, _) => await InstallAsync());
+        install = PageParts.Action(Strings.Update_Install, async (_, _) =>
+        {
+            problem.Text = "";
+            await Task.Run(services.Updates.Install); // Shows itself as running at once.
+        });
         whatsNew = PageParts.Action(Strings.Update_WhatsNew, (_, _) =>
         {
             if (services.Updates.News.Newer is { } newer && !Shell.Open(newer.Page.AbsoluteUri))
                 problem.Text = string.Format(Strings.Access_CantOpenPage, newer.Page);
         });
-        Controls.Add(PageParts.Column(
+        Controls.Add(PageParts.Column(PageParts.Heading(Strings.Update_Heading), status, progress, problem,
             PageParts.Row(new Label { AutoSize = true, Text = Strings.Update_Choice, Anchor = AnchorStyles.Left, Margin = Theme.Gap }, choice),
-            status, problem, PageParts.Row(check, install, whatsNew)));
+            PageParts.Row(install, check, whatsNew)));
 
         choice.SelectedIndexChanged += (_, _) => Choose((UpdateChoice)choice.SelectedIndex);
         services.Updates.Changed += OnChanged;
@@ -62,29 +65,17 @@ sealed class UpdatesPanel : SectionPanel
         Describe();
     }
 
-    async Task InstallAsync()
-    {
-        starting = true;
-        problem.Text = "";
-        Describe();
-        var started = await Task.Run(services.Updates.Install);
-        if (closing.IsCancellationRequested) return;
-        // If it works, the updater soon closes this copy and starts the new one.
-        starting = started;
-        if (!started) problem.Text = Strings.Update_CantStart;
-        Describe();
-    }
-
     void Describe()
     {
         var news = services.Updates.News;
         updating = true;
         choice.SelectedIndex = (int)services.Settings.Current.Updates;
         updating = false;
-        var busy = starting && news.Last.Step is not (UpdateStep.Failed or UpdateStep.WentBack);
-        status.Text = busy ? Strings.Update_Busy : UpdateText.Describe(news, HelperLauncher.Installed);
-        check.Enabled = !busy;
-        install.Enabled = !busy && news.Newer is not null && HelperLauncher.Installed;
+        status.Text = UpdateText.Describe(news, services.Updates.Installed);
+        if (UpdateText.Problem(news) is { Length: > 0 } wrong) problem.Text = wrong;
+        progress.Visible = news.Running;
+        check.Enabled = !news.Running;
+        install.Enabled = !news.Running && news.Newer is not null && services.Updates.Installed;
         whatsNew.Enabled = news.Newer is not null;
     }
 

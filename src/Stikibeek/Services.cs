@@ -28,7 +28,7 @@ sealed class Services : IDisposable
         Keeper = new MinimizedKeeper(Settings, Windows, new WindowMoves(elevated), settingsFolder, TimeProvider.System);
         Updates = new UpdateService(Settings, UpdateStatus.Folder(AppContext.BaseDirectory), TimeProvider.System,
             cancel => Releases.FindNewestAsync(github, cancel), () => HelperLauncher.Installed && Tasks.Run(Tasks.Update),
-            () => SettingsOpen || DateTimeOffset.UtcNow - web!.LastViewed < QuietBeforeUpdate);
+            () => SettingsOpen || DateTimeOffset.UtcNow - web!.LastViewed < QuietBeforeUpdate, HelperLauncher.Installed);
         Pairing = new Pairing(Settings, TimeProvider.System);
         web = new WebServer(Settings, Registry, Frames, Pairing, pc, TimeProvider.System, () => Updates.News);
         this.pc = pc;

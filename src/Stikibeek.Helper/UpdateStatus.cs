@@ -24,5 +24,8 @@ sealed record UpdateStatus(UpdateStep Step, Version? Version)
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return None; }
     }
 
+    /// <summary>In UTC. A date long ago if there is nothing yet.</summary>
+    public static DateTime WrittenAt(string folder) => File.GetLastWriteTimeUtc(Path.Combine(folder, "status.txt"));
+
     public void Write(string folder) => File.WriteAllLines(Path.Combine(folder, "status.txt"), [Step.ToString(), $"{Version}"]);
 }

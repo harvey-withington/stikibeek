@@ -6,13 +6,13 @@ sealed class PairingPanel : SectionPanel
     const int TickMilliseconds = 1000, QrModule = 5;
 
     readonly Services services;
-    readonly Label heading = PageParts.Words();
+    readonly Label listTitle = PageParts.Words();
     readonly Label status = PageParts.Words();
     readonly Label code = PageParts.Words();
     readonly Label asking = PageParts.Words();
     readonly Label problem = PageParts.Words(warning: true);
     readonly Button start, cancel, allow, refuse;
-    readonly PictureBox qr = new() { SizeMode = PictureBoxSizeMode.AutoSize, Margin = Theme.Gap };
+    readonly PictureBox qr = new() { SizeMode = PictureBoxSizeMode.AutoSize, Margin = Theme.Gap, Visible = false };
     readonly TableLayoutPanel phones = PageParts.Column();
     readonly System.Windows.Forms.Timer timer = new() { Interval = TickMilliseconds };
     IReadOnlyList<PairedPhone>? listed;
@@ -30,8 +30,8 @@ sealed class PairingPanel : SectionPanel
             if (services.Pairing.Waiting is { } phone) Save(() => services.Pairing.Allow(phone.Id));
         });
         refuse = PageParts.Action(Strings.Pairing_Refuse, (_, _) => services.Pairing.Cancel());
-        Controls.Add(PageParts.Column(heading, phones, status, asking, PageParts.Row(allow, refuse), qr, code,
-            problem, PageParts.Row(start, cancel)));
+        Controls.Add(PageParts.Column(PageParts.Heading(Strings.Pairing_Heading), listTitle, phones, status, asking, PageParts.Row(allow, refuse), qr, code,
+            problem, PageParts.Row(start, cancel), PageParts.Words(Strings.Access_Who)));
 
         services.Pairing.Changed += OnChanged;
         services.Phone.Changed += OnChanged;
@@ -61,7 +61,7 @@ sealed class PairingPanel : SectionPanel
         var waiting = services.Pairing.Waiting;
         var current = address is null ? null : services.Pairing.Code;
         var anyPhones = services.Settings.Current.Phones.Count > 0;
-        heading.Text = anyPhones ? Strings.Pairing_Some : "";
+        listTitle.Text = anyPhones ? Strings.Pairing_Some : "";
         status.Text = waiting is not null ? ""
             : current is not null
                 ? string.Format(Strings.Pairing_Scan, Math.Ceiling((current.Expires - DateTimeOffset.UtcNow).TotalMinutes))

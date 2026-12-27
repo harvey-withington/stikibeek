@@ -22,8 +22,8 @@ sealed class GeneralPage : UserControl
         {
             if (!Shell.Open("ms-settings:startupapps")) problem.Text = Strings.General_CantOpen;
         });
-        Controls.Add(PageParts.Column(startup, blocked, openStartup, PageParts.Words(Strings.General_Restart),
-            awake, PageParts.Words(Strings.General_AwakeDetail), problem, new UpdatesPanel(services)));
+        Controls.Add(PageParts.Column(startup, PageParts.Detail(Strings.General_Restart), blocked, openStartup,
+            awake, PageParts.Detail(Strings.General_AwakeDetail), problem, new UpdatesPanel(services)));
 
         startup.CheckedChanged += (_, _) => Change(() => services.Startup.Set(startup.Checked));
         awake.CheckedChanged += (_, _) => Change(() => services.Settings.Update(s => s with { KeepAwake = awake.Checked }));

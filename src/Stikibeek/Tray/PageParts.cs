@@ -17,6 +17,24 @@ static class PageParts
         return label;
     }
 
+    /// <summary>The title of part of a page.</summary>
+    public static Label Heading(string text)
+    {
+        var label = Words(text);
+        label.Font = new Font(label.Font.FontFamily, label.Font.Size * Theme.HeadingScale, FontStyle.Bold);
+        label.Margin = Theme.HeadingGap;
+        return label;
+    }
+
+    /// <summary>Explains the tick box above it.</summary>
+    public static Label Detail(string text)
+    {
+        var label = Words(text);
+        label.ForeColor = Theme.Quiet;
+        label.Margin = Theme.DetailGap;
+        return label;
+    }
+
     public static Button Action(string text, EventHandler onClick)
     {
         var button = new Button
