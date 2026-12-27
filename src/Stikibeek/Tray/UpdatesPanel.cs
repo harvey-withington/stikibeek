@@ -17,7 +17,6 @@ sealed class UpdatesPanel : SectionPanel
         this.services = services;
         // In the order of the enum.
         choice.Items.AddRange([Strings.Update_Choice_Tell, Strings.Update_Choice_Automatic, Strings.Update_Choice_Off]);
-        choice.AccessibleName = Strings.Update_Choice;
         check = PageParts.Action(Strings.Update_Check, async (_, _) => await CheckAsync());
         install = PageParts.Action(Strings.Update_Install, async (_, _) =>
         {
@@ -30,7 +29,7 @@ sealed class UpdatesPanel : SectionPanel
                 problem.Text = string.Format(Strings.Access_CantOpenPage, newer.Page);
         });
         Controls.Add(PageParts.Column(PageParts.Heading(Strings.Update_Heading), status, progress, problem,
-            PageParts.Row(new Label { AutoSize = true, Text = Strings.Update_Choice, Anchor = AnchorStyles.Left, Margin = Theme.Gap }, choice),
+            PageParts.Named(Strings.Update_Choice, choice),
             PageParts.Row(install, check, whatsNew)));
 
         choice.SelectedIndexChanged += (_, _) => Choose((UpdateChoice)choice.SelectedIndex);

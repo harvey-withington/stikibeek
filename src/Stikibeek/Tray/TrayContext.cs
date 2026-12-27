@@ -56,11 +56,13 @@ sealed class TrayContext : ApplicationContext
     /// <summary>Safe to call from any thread.</summary>
     public void ExitFromAnyThread() => ui.BeginInvoke(ExitThread);
 
-    void ShowSettings()
+    void ShowSettings() => ShowSettings(onGeneral: false);
+
+    void ShowSettings(bool onGeneral)
     {
         if (form is null)
         {
-            form = new SettingsForm(services) { Icon = icons[TrayState.Working] };
+            form = new SettingsForm(services, onGeneral) { Icon = icons[TrayState.Working] };
             // Closing Settings leaves the app in the tray.
             services.SettingsOpen = true;
             form.FormClosed += (_, _) => { form = null; services.SettingsOpen = false; };
@@ -68,6 +70,20 @@ sealed class TrayContext : ApplicationContext
         }
         if (form.WindowState == FormWindowState.Minimized) form.WindowState = FormWindowState.Normal;
         form.Activate();
+    }
+
+    /// <summary>Windows' controls take their colors when they are made, so an open window is replaced by a new one.</summary>
+    void ApplyAppearance()
+    {
+        var wanted = Theme.ModeFor(services.Settings.Current.Appearance);
+        if (wanted == Application.ColorMode) return;
+        Application.SetColorMode(wanted);
+        if (form is not { } old) return;
+        var (state, place) = (old.WindowState, old.WindowState == FormWindowState.Normal ? old.Bounds : old.RestoreBounds);
+        old.Close();
+        ShowSettings(onGeneral: true); // Where the choice was made.
+        form.Bounds = place;
+        form.WindowState = state;
     }
 
     async void CheckPhone()
@@ -123,6 +139,7 @@ sealed class TrayContext : ApplicationContext
 
     void Refresh()
     {
+        ApplyAppearance();
         var settings = services.Settings.Current;
         var (state, text) = services.ServerProblem is { } problem ? (TrayState.Attention, problem)
             : settings.Paused ? (TrayState.Paused, Strings.Status_Paused)

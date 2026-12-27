@@ -40,6 +40,13 @@ static class Theme
     /// <summary>Lines up with the words of the tick box above.</summary>
     public static readonly Padding DetailGap = new(26, 0, 8, 12);
 
+    public static SystemColorMode ModeFor(Appearance choice) => choice switch
+    {
+        Appearance.Light => SystemColorMode.Classic,
+        Appearance.Dark => SystemColorMode.Dark,
+        _ => SystemColorMode.System
+    };
+
     static Color Mix(Color front, Color back, double share)
     {
         int Part(byte f, byte b) => (int)Math.Round(f * share + b * (1 - share));

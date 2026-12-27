@@ -20,6 +20,15 @@ public sealed class SettingsAndRegistryTests : IDisposable
     }
 
     [Fact]
+    public void The_appearance_follows_windows_until_the_user_chooses()
+    {
+        var store = new SettingsStore(folder.Path);
+        Assert.Equal(SystemColorMode.System, Theme.ModeFor(store.Current.Appearance));
+        store.Update(s => s with { Appearance = Stikibeek.Appearance.Light });
+        Assert.Equal(SystemColorMode.Classic, Theme.ModeFor(new SettingsStore(folder.Path).Current.Appearance));
+    }
+
+    [Fact]
     public void Prototype_choices_are_imported_and_learn_their_path()
     {
         File.WriteAllText(FileNamed("apps.json"), """["PowerManager","powermanager"," "]""");

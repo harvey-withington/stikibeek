@@ -11,7 +11,8 @@ sealed class SettingsForm : Form
     readonly Label title = new() { AutoSize = true, Dock = DockStyle.Top, UseMnemonic = false, Padding = Theme.Gap };
     readonly Panel content = new() { Dock = DockStyle.Fill, Padding = Theme.PageEdge };
 
-    public SettingsForm(Services services)
+    /// <param name="onGeneral">Opens on General, whatever still needs setting up.</param>
+    public SettingsForm(Services services, bool onGeneral = false)
     {
         this.services = services;
         SuspendLayout();
@@ -41,7 +42,7 @@ sealed class SettingsForm : Form
         services.Phone.Changed += OnChanged;
         services.Settings.Changed += OnChanged;
         MarkPhone();
-        FirstPage().Checked = true;
+        (onGeneral ? general : FirstPage()).Checked = true;
     }
 
     /// <summary>Whatever still needs setting up, or else the first page.</summary>

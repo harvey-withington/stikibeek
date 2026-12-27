@@ -194,4 +194,8 @@ You can also run this yourself: {1}</value></data>
   <data name="Update_Installing"><value>Installing version {0}. This window closes by itself, and the app is back in about a minute.</value></data>
   <data name="Update_Done"><value>Updated to version {0}.</value></data>
   <data name="Pairing_Heading"><value>Paired phones</value></data>
+  <data name="General_Appearance"><value>Appearance</value></data>
+  <data name="General_Appearance_System"><value>Same as Windows</value></data>
+  <data name="General_Appearance_Light"><value>Light</value></data>
+  <data name="General_Appearance_Dark"><value>Dark</value></data>
 </root>

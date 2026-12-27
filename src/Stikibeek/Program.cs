@@ -42,9 +42,9 @@ static class Program
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
-        Application.SetColorMode(SystemColorMode.System);
 
         using var services = new Services(SettingsFolder);
+        Application.SetColorMode(Theme.ModeFor(services.Settings.Current.Appearance));
         services.Start();
         // Tells the updater that this version works.
         using var ready = new EventWaitHandle(services.ServerProblem is null, EventResetMode.ManualReset, AppSignals.Ready(user));

@@ -53,6 +53,13 @@ static class PageParts
         return list;
     }
 
+    /// <summary>A control with its name in front.</summary>
+    public static FlowLayoutPanel Named(string text, Control control)
+    {
+        control.AccessibleName = text;
+        return Row(new Label { AutoSize = true, Text = text, Anchor = AnchorStyles.Left, Margin = Theme.Gap }, control);
+    }
+
     /// <summary>Stacks controls from top to bottom, as wide as the parent.</summary>
     public static TableLayoutPanel Column(params Control[] controls)
     {

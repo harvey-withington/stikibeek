@@ -21,6 +21,10 @@ sealed record RegisteredApp(Guid Id, string ProcessName, string? Path, WhenMinim
 [JsonConverter(typeof(JsonStringEnumConverter<UpdateChoice>))]
 enum UpdateChoice { Tell, Automatic, Off }
 
+/// <summary>The colors of the settings window. The phone page follows the phone.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<Appearance>))]
+enum Appearance { System, Light, Dark }
+
 /// <summary>The one Tailscale serve entry this app created, exactly as it was set.</summary>
 sealed record ServeEntry(int HttpsPort, string Target);
 
@@ -38,6 +42,7 @@ sealed record AppSettings
     public bool KeepAwake { get; init; }
     /// <summary>Starting with Windows is turned on once. After that the choice is the user's.</summary>
     public bool StartupOffered { get; init; }
+    public Appearance Appearance { get; init; }
     public UpdateChoice Updates { get; init; }
     /// <summary>The latest update result the user was told about, so they are told once.</summary>
     public string? ToldUpdate { get; init; }
