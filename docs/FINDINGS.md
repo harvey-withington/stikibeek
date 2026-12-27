@@ -155,3 +155,9 @@ Tested on 27 December 2026 from GitHub releases, with nobody approving anything:
 - 0.9.0 updated to 0.9.1. The approved administrator app stayed approved.
 - A version made to hang on purpose was installed over 0.9.1. After the two-minute wait, 0.9.1 was put back, with all 366 files the same as before. The page was away for about three minutes.
 - Windows' Installed apps list kept showing the undone version. Fixed afterwards; the fix is tested only with a stand-in registry key.
+
+## 14. Restart
+
+Tested by the user on 27 December 2026 with 0.9.5, over Remote Desktop only. After a restart and sign-in, the app started by itself about a minute after the desktop, and the phone connected without pairing again. Power Manager II was opened by hand, and its administrator approval still counted. Before sign-in the phone shows nothing, as expected.
+
+Tailscale was set to run unattended. Without that, a PC reached only through Tailscale may not be reachable until someone signs in at it.

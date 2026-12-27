@@ -254,7 +254,7 @@ tailscale serve --https=443 off
 
 **Done when:** Power Manager II can be selected in Settings and viewed on the phone after Remote Desktop is closed, with no console window.
 
-### Phase 2: Tailscale and startup (done; restart and sign-in not yet tried)
+### Phase 2: Tailscale and startup (done)
 
 - Status detection, one-click setup, repair, address and QR code
 - Start with Windows, pause, keep awake
