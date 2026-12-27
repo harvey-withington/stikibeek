@@ -1,12 +1,17 @@
 # STIKIBEEK
 
-Have a nosy at your PC's app windows from your phone: live and view-only, over your own Tailscale network. It works while the PC is locked.
+Have a nosy at your PC's app windows from your phone: live and view-only, over your own Tailscale network.
+
+> [!WARNING]
+> **This project is experimental.** It's a personal project, shared as it is, with no promise of support or further development.
+>
+> **It can't show every app all the time.** Windows stops drawing many modern apps, such as Task Manager and web browsers, while the PC is locked or Remote Desktop is closed. Their pictures then freeze, and the phone page warns you. Many older-style apps keep updating.
 
 To install and use it, see the [user guide](docs/USER_GUIDE.md).
 
 ## Status
 
-**This is a beta.** It works, but expect rough edges and changes. Versions stay below 1.0 until it is ready for general use.
+**Experimental beta.** Expect rough edges. Versions stay below 1.0 unless it becomes ready for general use.
 
 - **`prototype/`**: working proof of concept with a browser-based app picker and manual Tailscale setup.
 - **`spikes/`**: throwaway Phase 0 tests. Results are in [findings](docs/FINDINGS.md), and the reasons for the tech stack are in [decisions](docs/DECISIONS.md).
